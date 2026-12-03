@@ -37,12 +37,14 @@ def main() -> int:
         check(f"{probe!r} is placed", probe in texts)
 
     print("ticks")
-    ticks = [p for p in plan["placements"] if p["role"] == "tick"]
+    ticks = [p for p in plan["rects"] if p.get("role") == "tick"]
     check("three boxes are ticked (type, detail, commutation)", len(ticks) == 3,
           str(len(ticks)))
     sick = leave.LEAVE_TYPES["Sick Leave"]
     check("the sick-leave box is the one marked",
-          any(abs(t["x"] + leave.TICK / 2 - sick[0]) < 0.5 for t in ticks))
+          any(abs(t["x"] - sick[0]) < 0.5 for t in ticks), str(sick))
+    check("each tick is a drawn check mark, not a letter",
+          all(len(t["poly"]) == 3 for t in ticks))
     check("the signature carries the full name",
           "JADE F. BAMBA" in texts, str(texts))
 

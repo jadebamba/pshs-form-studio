@@ -554,6 +554,7 @@ TRANSLIT = {
     "\u2014": "-", "\u2013": "-", "\u2212": "-",
     "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
     "\u2026": "...", "\u00b7": "-", "\u2022": "*", "\u00a0": " ",
+    "\u20b1": "P", "\u20b2": "P",
 }
 
 
@@ -587,6 +588,13 @@ def _overlay(placements: list[dict], rects: list[dict]) -> bytes:
         elif r.get("box"):                      # outlined rectangle
             ops.append(b"q\n0 0 0 RG\n0.7 w\n%0.2f %0.2f %0.2f %0.2f re S\nQ\n"
                        % (r["x"], r["y"], r["width"], r["height"]))
+        elif r.get("poly"):
+            pts = r["poly"]
+            path = b"".join(b"%0.2f %0.2f %s\n" % (x, y, b"m" if i == 0 else b"l")
+                            for i, (x, y) in enumerate(pts))
+            ops.append(b"q\n0 0 0 RG\n%0.2f w\n%0.2f J\n" % (r.get("width", 0.9),
+                                                              r.get("cap", 1))
+                       + path + b"S\nQ\n")
         elif r.get("stroke"):
             ops.append(b"q\n0 0 0 RG\n%0.2f w\n%0.2f %0.2f m\n%0.2f %0.2f l\nS\nQ\n"
                        % (r["height"], r["x"], r["y"],
@@ -605,6 +613,13 @@ def _overlay(placements: list[dict], rects: list[dict]) -> bytes:
         if r.get("vline"):
             ops.append(b"q\n0 0 0 RG\n0.7 w\n%0.2f %0.2f m\n%0.2f %0.2f l\nS\nQ\n"
                        % (r["x"], r["y"], r["x"], r["y"] + r["height"]))
+        elif r.get("poly"):
+            pts = r["poly"]
+            path = b"".join(b"%0.2f %0.2f %s\n" % (x, y, b"m" if i == 0 else b"l")
+                            for i, (x, y) in enumerate(pts))
+            ops.append(b"q\n0 0 0 RG\n%0.2f w\n%0.2f J\n" % (r.get("width", 0.9),
+                                                              r.get("cap", 1))
+                       + path + b"S\nQ\n")
         elif r.get("stroke"):
             ops.append(b"q\n0 0 0 RG\n%0.2f w\n%0.2f %0.2f m\n%0.2f %0.2f l\nS\nQ\n"
                        % (r["height"], r["x"], r["y"],

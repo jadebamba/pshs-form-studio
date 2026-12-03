@@ -38,47 +38,79 @@ FIELDS = {
     "outpatient":    {"x": 451.0, "y": 537.2, "w": 95.0},
     "womenIllness":  {"x": 400.0, "y": 492.8, "w": 145.0},
     "studyPurpose":  {"x": 400.0, "y": 423.0, "w": 145.0},
+    "othersText":    {"x": 48.0, "y": 388.6, "w": 160.0},
 }
 
 # --- the tick boxes, measured from the form (centre x, centre y) ------------------
 LEAVE_TYPES = {
-    "Vacation Leave":                    (48.6, 613.1),
-    "Mandatory/Forced Leave":            (48.6, 597.7),
-    "Sick Leave":                        (48.6, 582.9),
-    "Maternity Leave":                   (48.6, 568.0),
-    "Paternity Leave":                   (48.6, 553.7),
-    "Special Privilege Leave":           (48.6, 538.8),
-    "Solo Parent Leave":                 (48.6, 524.0),
-    "Study Leave":                       (48.6, 509.1),
-    "10-Day VAWC Leave":                 (48.6, 494.3),
-    "Rehabilitation Privilege":          (48.6, 479.4),
-    "Special Leave Benefits for Women":  (48.6, 464.5),
-    "Special Emergency (Calamity) Leave": (48.6, 449.7),
-    "Adoption Leave":                    (48.6, 434.8),
-    "Others":                            (43.2, 397.2),
+    "Vacation Leave": (46.6, 614.2),
+    "Mandatory/Forced Leave": (46.6, 598.8),
+    "Sick Leave": (46.6, 584.0),
+    "Maternity Leave": (46.6, 569.1),
+    "Paternity Leave": (46.6, 554.8),
+    "Special Privilege Leave": (46.6, 539.9),
+    "Solo Parent Leave": (46.6, 525.1),
+    "Study Leave": (46.6, 510.2),
+    "10-Day VAWC Leave": (46.6, 495.4),
+    "Rehabilitation Privilege": (46.6, 480.5),
+    "Special Leave Benefits for Women": (46.6, 465.6),
+    "Special Emergency (Calamity) Leave": (46.6, 450.8),
+    "Adoption Leave": (46.6, 435.9),
+    "Others": (43.2, 397.8),
 }
 
 LEAVE_DETAILS = {
-    "Within the Philippines":            (334.4, 597.7),
-    "Abroad":                            (334.4, 582.9),
-    "In Hospital":                       (334.4, 553.7),
-    "Out Patient":                       (334.4, 538.8),
-    "Completion of Master's Degree":     (334.4, 449.7),
-    "BAR/Board Examination Review":      (334.4, 434.3),
-    "Monetization of Leave Credits":     (334.4, 404.6),
-    "Terminal Leave":                    (334.4, 389.8),
+    "Within the Philippines": (332.4, 598.8),
+    "Abroad": (332.4, 584.0),
+    "In Hospital": (332.4, 554.8),
+    "Out Patient": (332.4, 539.9),
+    "Completion of Master's Degree": (332.4, 450.8),
+    "BAR/Board Examination Review": (332.4, 435.4),
+    "Monetization of Leave Credits": (332.4, 405.7),
+    "Terminal Leave": (332.4, 390.9),
 }
 
-COMMUTATION = {"Not Requested": (334.4, 356.1), "Requested": (334.4, 341.2)}
+COMMUTATION = {"Not Requested": (332.4, 357.2), "Requested": (332.4, 342.3)}
 
 
 def _fit(text: str, width: float) -> float:
     return dtrgen.fit_size(text, width, SIZE)
 
 
+DEFAULTS = {
+    "position": "Special Science Teacher V",
+    "salary": "\u20b1 102,603.00",
+    "officeGroup": "CID",
+    "officeUnit": "English Unit",
+}
+
+
+DETAILS_FOR = {
+    "Vacation Leave": ["Within the Philippines", "Abroad"],
+    "Special Privilege Leave": ["Within the Philippines", "Abroad"],
+    "Sick Leave": ["In Hospital", "Out Patient"],
+    "Special Leave Benefits for Women": ["Special Leave Benefits for Women"],
+    "Study Leave": ["Completion of Master's Degree", "BAR/Board Examination Review"],
+    "Others": ["Monetization of Leave Credits", "Terminal Leave"],
+}
+
+
+def tick_marks() -> list[list[tuple[float, float]]]:
+    """A tick drawn inside a 6 pt box, so no font glyph is needed."""
+    return [[(-1.7, 0.1), (-0.2, -1.8), (2.0, 2.0)]]
+
+
+def _tick(cx: float, cy: float) -> dict:
+    pts = [(cx + dx, cy + dy) for dx, dy in tick_marks()[0]]
+    return {"role": "tick", "page": 1, "poly": pts, "width": 0.9,
+            "x": cx, "y": cy, "height": 0}
+
+
 def build_plan(cfg: dict) -> dict:
+    cfg = dict(DEFAULTS, **{k: v for k, v in (cfg or {}).items() if v not in (None, "")})
     warnings: list[str] = []
     placements: list[dict] = []
+    extra: list[dict] = []
 
     def field(key: str, text: str) -> None:
         text = (text or "").strip()
@@ -96,20 +128,42 @@ def build_plan(cfg: dict) -> dict:
         placements.append({"role": "field", "page": 1, "text": text, "x": x,
                            "y": spec["y"], "size": size, "font": "regular"})
 
-    field("office", cfg.get("office", ""))
+    group = str(cfg.get("officeGroup") or "").strip()
+    unit = str(cfg.get("officeUnit") or "").strip()
+    office = str(cfg.get("office") or "").strip()
+    if not office and group:
+        office = f"{group}/{unit}" if unit else group
+    field("office", office)
     field("nameLast", cfg.get("nameLast", ""))
     field("nameFirst", cfg.get("nameFirst", ""))
     field("nameMiddle", cfg.get("nameMiddle", ""))
     field("dateOfFiling", cfg.get("dateOfFiling", ""))
     field("position", cfg.get("position", ""))
-    field("salary", cfg.get("salary", ""))
+    salary = str(cfg.get("salary") or "").strip()
+    field("salary", salary)
+    if salary.startswith("\u20b1") and placements:
+        # Helvetica has no peso glyph: cross the P with two short strokes
+        placed = placements[-1]
+        px, py, ps = placed["x"], placed["y"], placed["size"]
+        for dy in (0.42, 0.62):
+            extra.append({"page": 1, "poly": [(px + 0.1, py + ps * dy),
+                                             (px + ps * 0.52, py + ps * dy)],
+                          "width": 0.55})
     field("days", cfg.get("days", ""))
     field("dates", cfg.get("dates", ""))
     field("signature", cfg.get("signature") or
           " ".join(p for p in (cfg.get("nameFirst", ""), cfg.get("nameMiddle", ""),
                                cfg.get("nameLast", "")) if p))
 
+    leave_type = (cfg.get("leaveType") or "").strip()
     detail = cfg.get("leaveDetail") or ""
+    allowed = DETAILS_FOR.get(leave_type, [])
+    if detail and detail not in allowed and detail not in LEAVE_DETAILS:
+        warnings.append(f'"{detail}" does not belong to {leave_type}')
+        detail = ""
+    elif detail and leave_type in DETAILS_FOR and detail not in allowed:
+        warnings.append(f'"{detail}" is not used with {leave_type}')
+        detail = ""
     if detail:
         key = {"Within the Philippines": "within", "Abroad": "abroad",
                "In Hospital": "hospital", "Out Patient": "outpatient",
@@ -119,26 +173,18 @@ def build_plan(cfg: dict) -> dict:
             field(key, cfg.get("detailText", ""))
 
     ticks: list[dict] = []
-    leave_type = (cfg.get("leaveType") or "").strip()
     if leave_type in LEAVE_TYPES:
-        ticks.append({"role": "tick", "page": 1, "text": "X",
-                      "x": LEAVE_TYPES[leave_type][0] - TICK / 2,
-                      "y": LEAVE_TYPES[leave_type][1] - 1.5,
-                      "size": TICK, "font": "bold"})
+        ticks.append(_tick(*LEAVE_TYPES[leave_type]))
+        if leave_type == "Others":
+            field("othersText", cfg.get("othersText") or "Wellness Leave")
     else:
         if leave_type:
             warnings.append(f'"{leave_type}" is not one of the printed leave types')
     if detail in LEAVE_DETAILS:
-        ticks.append({"role": "tick", "page": 1, "text": "X",
-                      "x": LEAVE_DETAILS[detail][0] - TICK / 2,
-                      "y": LEAVE_DETAILS[detail][1] - TICK / 2.6,
-                      "size": TICK, "font": "bold"})
+        ticks.append(_tick(*LEAVE_DETAILS[detail]))
     commutation = (cfg.get("commutation") or "").strip()
     if commutation in COMMUTATION:
-        ticks.append({"role": "tick", "page": 1, "text": "X",
-                      "x": COMMUTATION[commutation][0] - TICK / 2,
-                      "y": COMMUTATION[commutation][1] - TICK / 2.6,
-                      "size": TICK, "font": "bold"})
+        ticks.append(_tick(*COMMUTATION[commutation]))
 
     placements += ticks
     steps = [
@@ -147,7 +193,10 @@ def build_plan(cfg: dict) -> dict:
         {"index": 1, "name": "leave", "label": "Leave type and details ticked",
          "count": len(ticks)},
     ]
-    return {"placements": placements, "rects": [], "steps": steps, "sheets": [],
+    polys = [p for p in placements if p.get("poly")]
+    placements = [p for p in placements if not p.get("poly")]
+    return {"placements": placements, "rects": polys + extra, "steps": steps,
+            "sheets": [],
             "strip": [], "entries": [], "warnings": warnings}
 
 

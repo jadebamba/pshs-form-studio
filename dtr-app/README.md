@@ -61,11 +61,20 @@ A repeat of the same name gets ` (2)`, ` (3)` rather than overwriting.
 
 The PSHS copy of CS Form No. 6 (Revised 2020), A4, one page. Fill in:
 
-* **Applicant** — office/department, last/first/middle name, position, salary, date of filing
+* **Applicant** — office (CID, FAD or SSD) plus the specific unit, so it prints as
+  `CID/English Unit`; last/first/middle name; **position** (default *Special Science Teacher V*);
+  **salary** (default `₱ 102,603.00` — the peso sign is drawn, since the PDF's standard fonts have
+  no ₱ glyph); date of filing
 * **The leave** — type (the 14 printed choices), the 6.B detail line with its specification
   (illness, place, purpose), the inclusive dates, working days, and commutation
 
-The app writes each value onto its printed blank and ticks the right box. Inclusive dates and
+The 6.B details offered follow the leave type — *Within the Philippines / Abroad* for vacation,
+*In Hospital / Out Patient* for sick, the master's / BAR lines for study, monetization / terminal
+for Others — and the specification box appears only when it applies. Choosing **Others** opens a
+line for the specific leave (default *Wellness Leave*).
+
+Ticks are **drawn check marks**, not letters. **Save these details…** writes the whole fill-up to
+a small `.json` file you can keep and **Load details…** later. Inclusive dates and
 working days are derived from the From/To dates (weekends skipped). **Section 7** — leave
 credits, recommendation, approval — is left for the office, as it should be.
 

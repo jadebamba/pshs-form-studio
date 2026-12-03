@@ -506,8 +506,15 @@ AEBVega
     <section class="card">
       <div class="cardhead"><span class="step">1</span><h2>Applicant</h2></div>
       <div class="row">
-        <div><label>Office / department</label>
-          <input type="text" id="lvOffice" value="SOCCSKSARGEN REGION CAMPUS"></div>
+        <div><label>Office</label>
+          <select id="lvOfficeGroup">
+            <option>CID</option><option>FAD</option><option>SSD</option>
+          </select></div>
+        <div style="flex:1.4"><label>Specific office</label>
+          <input type="text" id="lvOfficeUnit" value="English Unit"
+                 placeholder="e.g. English Unit"></div>
+        <div style="flex:1.4"><label>As printed</label>
+          <input type="text" id="lvOfficePreview" readonly tabindex="-1"></div>
       </div>
       <div class="row">
         <div><label>Last name</label><input type="text" id="lvLast" value="BAMBA"></div>
@@ -515,8 +522,8 @@ AEBVega
         <div><label>Middle</label><input type="text" id="lvMiddle" value="F."></div>
       </div>
       <div class="row">
-        <div><label>Position</label><input type="text" id="lvPosition" value="Teacher III"></div>
-        <div><label>Salary</label><input type="text" id="lvSalary" value="P 33,000.00"></div>
+        <div><label>Position</label><input type="text" id="lvPosition" value="Special Science Teacher V"></div>
+        <div><label>Salary</label><input type="text" id="lvSalary" value="\u20b1 102,603.00"></div>
         <div><label>Date of filing</label><input type="date" id="lvFiled"></div>
       </div>
     </section>
@@ -556,6 +563,10 @@ AEBVega
         <div><label>Specify</label>
           <input type="text" id="lvDetailText" placeholder="Illness, place, purpose"></div>
       </div>
+      <div class="row" id="lvOthersRow" hidden>
+        <div style="flex:1"><label>Specify the leave (Others)</label>
+          <input type="text" id="lvOthers" value="Wellness Leave"></div>
+      </div>
       <div class="row">
         <div><label>From</label><input type="date" id="lvFrom"></div>
         <div><label>To</label><input type="date" id="lvTo"></div>
@@ -567,6 +578,14 @@ AEBVega
           </select></div>
       </div>
       <span class="hint" id="lvDatesHint"></span>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn small" id="lvSaveFile">
+          Save these details…</button></div>
+        <div style="flex:0 0 auto"><button class="btn small" id="lvLoadFile">
+          Load details…</button></div>
+        <div style="flex:1" id="lvFileState" class="hint"></div>
+      </div>
+      <input type="file" id="lvLoadInput" accept=".json,.txt,application/json" hidden>
     </section>
 
     <section class="card">
@@ -1155,7 +1174,44 @@ function workingDays(from, to) {
   return n ? `${n} day${n > 1 ? 's' : ''}` : "";
 }
 
+const DETAILS_FOR = {
+  "Vacation Leave": ["Within the Philippines", "Abroad"],
+  "Special Privilege Leave": ["Within the Philippines", "Abroad"],
+  "Sick Leave": ["In Hospital", "Out Patient"],
+  "Special Leave Benefits for Women": ["Special Leave Benefits for Women"],
+  "Study Leave": ["Completion of Master's Degree", "BAR/Board Examination Review"],
+  "Others": ["Monetization of Leave Credits", "Terminal Leave"]
+};
+
+function refreshLeaveDetails() {
+  const type = $('lvType').value;
+  const allowed = DETAILS_FOR[type] || [];
+  const select = $('lvDetail');
+  const previous = select.value;
+  select.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = ''; none.textContent = allowed.length ? '—' : 'not used for this leave';
+  select.appendChild(none);
+  allowed.forEach(name => {
+    const o = document.createElement('option');
+    o.value = name; o.textContent = name;
+    if (name === previous) o.selected = true;
+    select.appendChild(o);
+  });
+  select.disabled = allowed.length === 0;
+  $('lvDetailText').disabled = allowed.length === 0;
+  $('lvOthersRow').hidden = type !== 'Others';
+  updateLeaveHint();
+}
+
+function officeText() {
+  const group = $('lvOfficeGroup').value;
+  const unit = $('lvOfficeUnit').value.trim();
+  return unit ? `${group}/${unit}` : group;
+}
+
 function updateLeaveHint() {
+  if ($('lvOfficePreview')) $('lvOfficePreview').value = officeText();
   const from = $('lvFrom').value, to = $('lvTo').value || from;
   const text = leaveDatesText(from, to);
   $('lvDatesHint').textContent = text
@@ -1167,16 +1223,73 @@ function updateLeaveHint() {
     : 'Fill the form and press Preview.';
 }
 
-['lvFrom', 'lvTo', 'lvType', 'lvDetail', 'lvCommutation', 'lvDays']
-  .forEach(id => { $(id).onchange = updateLeaveHint; });
-['lvOffice', 'lvLast', 'lvFirst', 'lvMiddle', 'lvPosition', 'lvSalary', 'lvFiled']
+['lvFrom', 'lvTo', 'lvType', 'lvDetail', 'lvCommutation', 'lvDays', 'lvOthers',
+ 'lvOfficeGroup', 'lvOfficeUnit']
+  .forEach(id => { $(id).onchange = () => { refreshLeaveDetails(); updateLeaveHint(); }; });
+$('lvType').onchange = refreshLeaveDetails;
+['lvLast', 'lvFirst', 'lvMiddle', 'lvPosition', 'lvSalary', 'lvFiled']
   .forEach(id => { if ($(id)) $(id).onchange = updateLeaveHint; });
+
+/* the details can be kept as a small text file and loaded again later */
+$('lvSaveFile').onclick = () => {
+  const data = JSON.stringify(leaveConfig(), null, 2);
+  const name = docTitle(leaveConfig()) + '.json';
+  const blob = new Blob([data], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('lvFileState').textContent = `Saved ${name} — keep it and load it again next time.`;
+};
+
+$('lvLoadFile').onclick = () => $('lvLoadInput').click();
+$('lvLoadInput').onchange = async () => {
+  const file = $('lvLoadInput').files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    applyLeave(data);
+    $('lvFileState').textContent = `Loaded ${file.name}.`;
+    say('Details loaded — check them, then press Preview.', 'ok');
+  } catch (err) {
+    say('Could not read that file: ' + err.message, 'bad');
+  } finally {
+    $('lvLoadInput').value = '';
+  }
+};
+
+function applyLeave(cfg) {
+  const set = (id, value) => { if ($(id) && value != null) $(id).value = value; };
+  const office = String(cfg.office || '');
+  if (cfg.officeGroup) set('lvOfficeGroup', cfg.officeGroup);
+  else if (office.includes('/')) {
+    const [group, unit] = office.split('/', 2);
+    set('lvOfficeGroup', group.trim());
+    set('lvOfficeUnit', unit.trim());
+  }
+  set('lvOfficeUnit', cfg.officeUnit);
+  set('lvLast', cfg.nameLast); set('lvFirst', cfg.nameFirst);
+  set('lvMiddle', cfg.nameMiddle); set('lvPosition', cfg.position);
+  set('lvSalary', cfg.salary); set('lvFiled', cfg.dateOfFiling);
+  set('lvDays', cfg.days); set('lvOthers', cfg.othersText || 'Wellness Leave');
+  set('lvType', cfg.leaveType);
+  refreshLeaveDetails();
+  set('lvDetail', cfg.leaveDetail); set('lvDetailText', cfg.detailText);
+  set('lvCommutation', cfg.commutation);
+  set('lvFrom', cfg.from); set('lvTo', cfg.to || cfg.from);
+  refreshLeaveDetails();
+  updateLeaveHint();
+}
 
 function leaveConfig() {
   const from = $('lvFrom').value, to = $('lvTo').value || from;
   return {
     doc: 'leave',
-    office: $('lvOffice').value.trim(),
+    office: officeText(),
+    officeGroup: $('lvOfficeGroup').value,
+    officeUnit: $('lvOfficeUnit').value.trim(),
+    othersText: $('lvType').value === 'Others' ? $('lvOthers').value.trim() : '',
     nameLast: $('lvLast').value.trim(),
     nameFirst: $('lvFirst').value.trim(),
     nameMiddle: $('lvMiddle').value.trim(),
@@ -1924,7 +2037,7 @@ $('wspSubs').oninput = () => {
   $('lvFiled').value = iso;
   $('lvFrom').value = iso;
   $('lvTo').value = iso;
-  updateLeaveHint();
+  refreshLeaveDetails();
   loadSetup().then(() => loadSavedSubs()).then(() => loadWspRows());
   loadArchive();
   loadDraft();
