@@ -170,8 +170,11 @@ def main() -> int:
     check("the old month run is queued for removal",
           any(t.get("space") == "page" and abs(t["y"] - 691.68) < 0.1
               for t in p_per["strip"]), str(p_per["strip"][-4:]))
-    check("a period override silences the printed-month warning",
-          dtrgen.check_period(open(REFERENCE, "rb").read(), as_period) == [])
+    if os.path.exists(REFERENCE):
+        check("a period override silences the printed-month warning",
+              dtrgen.check_period(open(REFERENCE, "rb").read(), as_period) == [])
+    else:
+        print("  skip  no reference form to read the month from")
 
     print("12-hour entries are recognised")
     check("AM/PM time matches", bool(dtrgen.TIME_RE.match("7:07 AM"))
