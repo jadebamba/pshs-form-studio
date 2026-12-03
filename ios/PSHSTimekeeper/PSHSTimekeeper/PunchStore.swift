@@ -45,7 +45,9 @@ final class PunchStore: ObservableObject {
         syncNow()
     }
 
+    /// Undo is only offered while the punch has not been uploaded yet.
     func undo(_ entry: Punch) {
+        guard Self.mayReplace(entry) else { return }
         punches.removeAll { $0.id == entry.id }
         write()
     }
@@ -57,8 +59,17 @@ final class PunchStore: ObservableObject {
         return punches.last { $0.kind == kind && $0.day == today }
     }
 
+    /// Once a punch is safely in Google Drive it is part of the record: it can no longer
+    /// be replaced or removed.
+    static func mayReplace(_ punch: Punch?) -> Bool {
+        guard let punch else { return true }
+        return !punch.uploaded
+    }
+
     /// Replaces today's punch of that kind with a fresh one (the user confirmed).
+    /// Refused when the earlier punch has already been uploaded.
     func replace(_ kind: Punch.Kind) {
+        guard Self.mayReplace(todayExisting(kind)) else { return }
         let today = Punch(kind: kind, at: Date()).day
         punches.removeAll { $0.kind == kind && $0.day == today }
         punch(kind)

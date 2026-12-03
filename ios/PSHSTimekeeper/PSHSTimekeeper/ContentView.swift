@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var asking: Punch.Kind?
     @State private var existing: Punch?
+    @State private var locked: Punch?
 
     var body: some View {
         NavigationStack {
@@ -50,6 +51,15 @@ struct ContentView: View {
                 Text("Only one \(kind.title.lowercased()) is recorded per day. "
                      + "Saving now replaces today's earlier time.")
             }
+            .alert("Already uploaded", isPresented: Binding(
+                get: { locked != nil },
+                set: { if !$0 { locked = nil } }
+            ), presenting: locked) { _ in
+                Button("OK", role: .cancel) { locked = nil }
+            } message: { entry in
+                Text("\(entry.kind.title) at \(entry.clock) is already in Google Drive, "
+                     + "so it cannot be changed. That keeps the record honest.")
+            }
         }
     }
 
@@ -74,13 +84,18 @@ struct ContentView: View {
         return "\(kind.title) is already recorded at \(clock) today."
     }
 
-    /// One press a day per kind: a second press asks before it replaces the first.
+    /// One press a day per kind. A second press asks before replacing it — but once the
+    /// earlier punch has been uploaded it cannot be changed at all.
     private func press(_ kind: Punch.Kind) {
-        if let already = store.todayExisting(kind) {
+        guard let already = store.todayExisting(kind) else {
+            store.punch(kind)
+            return
+        }
+        if PunchStore.mayReplace(already) {
             existing = already
             asking = kind
         } else {
-            store.punch(kind)
+            locked = already
         }
     }
 
@@ -147,8 +162,10 @@ struct ContentView: View {
                             .foregroundStyle(entry.uploaded ? .green : .orange)
                     }
                     .swipeActions {
-                        Button(role: .destructive) { store.undo(entry) } label: {
-                            Label("Undo", systemImage: "trash")
+                        if PunchStore.mayReplace(entry) {
+                            Button(role: .destructive) { store.undo(entry) } label: {
+                                Label("Undo", systemImage: "trash")
+                            }
                         }
                     }
                 }

@@ -34,6 +34,10 @@ Punches land in **My Drive → PSHS Timekeeper → timekeeper-<your name>.json**
 * **One press per day per kind.** Pressing the same button again shows the time already
   recorded and asks whether to save the new time instead — choosing *Save the new time*
   replaces today's earlier punch, so the form and Drive always hold one value per cell.
+* **Once a punch is uploaded it is frozen.** If the first press already reached Google Drive,
+  a second press only reports it: *"Time in at 08:11 is already in Google Drive, so it cannot
+  be changed."* The same rule hides the swipe-to-undo on uploaded rows. Correct a punch before
+  the phone finds a connection, or keep it — the record stays honest.
 * The cloud icon shows a check when everything is uploaded; while offline the punches wait and
   go up by themselves when a connection appears.
 
