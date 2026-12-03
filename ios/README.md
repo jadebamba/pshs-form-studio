@@ -31,6 +31,9 @@ Punches land in **My Drive → PSHS Timekeeper → timekeeper-<your name>.json**
 
 * Swipe in at the guard house, open the app, press **Time in**.
 * Press **Time out** when you leave.
+* **One press per day per kind.** Pressing the same button again shows the time already
+  recorded and asks whether to save the new time instead — choosing *Save the new time*
+  replaces today's earlier punch, so the form and Drive always hold one value per cell.
 * The cloud icon shows a check when everything is uploaded; while offline the punches wait and
   go up by themselves when a connection appears.
 

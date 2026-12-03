@@ -50,6 +50,20 @@ final class PunchStore: ObservableObject {
         write()
     }
 
+    /// The punch of this kind already recorded today, if any — the button uses it to
+    /// warn before a second press overwrites the first.
+    func todayExisting(_ kind: Punch.Kind) -> Punch? {
+        let today = Punch(kind: kind, at: Date()).day
+        return punches.last { $0.kind == kind && $0.day == today }
+    }
+
+    /// Replaces today's punch of that kind with a fresh one (the user confirmed).
+    func replace(_ kind: Punch.Kind) {
+        let today = Punch(kind: kind, at: Date()).day
+        punches.removeAll { $0.kind == kind && $0.day == today }
+        punch(kind)
+    }
+
     /// The most recent punch still waiting to go up.
     var pending: [Punch] { punches.filter { !$0.uploaded } }
     var today: [Punch] { punches.filter { $0.day == Punch(kind: .timeIn, at: Date()).day } }

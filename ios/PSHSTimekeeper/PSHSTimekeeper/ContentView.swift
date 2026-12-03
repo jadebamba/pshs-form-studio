@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var store: PunchStore
     @State private var showSettings = false
+    @State private var asking: Punch.Kind?
+    @State private var existing: Punch?
 
     var body: some View {
         NavigationStack {
@@ -33,6 +35,21 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) { syncButton }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .confirmationDialog(dialogTitle, isPresented: Binding(
+                get: { asking != nil },
+                set: { if !$0 { asking = nil } }
+            ), titleVisibility: .visible, presenting: asking) { kind in
+                Button("Save the new time instead", role: .destructive) {
+                    store.replace(kind)
+                    asking = nil
+                }
+                Button("Keep \(existing?.clock ?? "the first time")", role: .cancel) {
+                    asking = nil
+                }
+            } message: { kind in
+                Text("Only one \(kind.title.lowercased()) is recorded per day. "
+                     + "Saving now replaces today's earlier time.")
+            }
         }
     }
 
@@ -51,10 +68,26 @@ struct ContentView: View {
         .padding(.vertical, 10)
     }
 
+    private var dialogTitle: String {
+        guard let kind = asking else { return "" }
+        let clock = existing?.clock ?? ""
+        return "\(kind.title) is already recorded at \(clock) today."
+    }
+
+    /// One press a day per kind: a second press asks before it replaces the first.
+    private func press(_ kind: Punch.Kind) {
+        if let already = store.todayExisting(kind) {
+            existing = already
+            asking = kind
+        } else {
+            store.punch(kind)
+        }
+    }
+
     private func punchButton(_ kind: Punch.Kind, tint: Color,
                              icon: String) -> some View {
         Button {
-            store.punch(kind)
+            press(kind)
         } label: {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 30, weight: .semibold))
@@ -70,7 +103,7 @@ struct ContentView: View {
     }
 
     private func smallButton(_ kind: Punch.Kind, _ title: String) -> some View {
-        Button { store.punch(kind) } label: {
+        Button { press(kind) } label: {
             HStack(spacing: 6) {
                 Image(systemName: "cup.and.saucer")
                 Text(title).font(.subheadline.weight(.medium))
