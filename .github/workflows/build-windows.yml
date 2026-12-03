@@ -33,6 +33,7 @@ jobs:
         run: |
           python tests/test_engine.py
           python tests/test_wsp.py
+          python tests/test_leave.py
 
   build:
     name: Windows build

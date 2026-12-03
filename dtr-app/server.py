@@ -154,6 +154,10 @@ def _handler_class(geo: dict):
         def _build(self, cfg: dict, src: bytes | None, geo: dict):
             """Return (pdf_bytes, plan) for either document."""
             doc = (cfg.get("doc") or "dtr").lower()
+            if doc == "leave":
+                import leave
+                base = src if src is not None else leave.template_bytes()
+                return leave.generate(base, cfg)
             if doc == "wsp":
                 import wsp
                 base = src if src is not None else wsp.template_bytes()
@@ -297,7 +301,10 @@ def _handler_class(geo: dict):
                     })
                 pdf_b64 = payload.get("pdf") or ""
 
-                if doc == "wsp" and not pdf_b64:
+                if doc == "leave" and not pdf_b64:
+                    import leave
+                    src = leave.template_bytes()
+                elif doc == "wsp" and not pdf_b64:
                     import wsp
                     src = wsp.template_bytes()          # the bundled blank form
                 else:
@@ -389,6 +396,7 @@ def support_dir() -> str:
 KINDS = {
     "dtr": ("daily-time-record", "Daily Time Record"),
     "wsp": ("substitution-plan", "Substitution Plan"),
+    "leave": ("leave-applications", "Leave Application"),
 }
 
 
@@ -396,6 +404,8 @@ def kind_of(name: str) -> str:
     low = (name or "").lower()
     if any(k in low for k in ("substitution", "wsp")):
         return "wsp"
+    if any(k in low for k in ("leave", "cs form 6")):
+        return "leave"
     return "dtr"
 
 

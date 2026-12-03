@@ -26,7 +26,7 @@ swiftc -O -module-cache-path build/modules \
   -framework Cocoa -framework WebKit
 
 echo "copying the engine…"
-for f in dtrgen.py wsp.py server.py ui.html requirements.txt README.md; do
+for f in dtrgen.py wsp.py leave.py server.py ui.html requirements.txt README.md; do
   cp "$SRC/$f" "$APP/Contents/Resources/app/"
 done
 cp -R "$SRC/profiles" "$APP/Contents/Resources/app/"

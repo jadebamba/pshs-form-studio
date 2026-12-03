@@ -281,6 +281,7 @@
   <nav class="docswitch">
     <button data-doc="dtr" class="on">Daily Time Record<span>Civil Service Form No. 48</span></button>
     <button data-doc="wsp">Substitution Plan<span>PSHS-00-F-HRU-34</span></button>
+    <button data-doc="leave">Application for Leave<span>CS Form No. 6</span></button>
   </nav>
   <div class="railfoot"><span class="dot"></span>local · nothing leaves this Mac</div>
 </div>
@@ -492,8 +493,85 @@ AEBVega
     </section>
 
     <section class="card">
-      <div class="cardhead"><span class="step">i</span><h2>What the sheet will contain</h2></div>
+      <div class="cardhead"><span class="step">6</span><h2>What the sheet will contain</h2></div>
       <div id="wspPreview" class="hint">Choose a date to see that day's classes.</div>
+    </section>
+  </div>
+
+  <div id="leavePanel" hidden>
+    <h1>Fill an Application for Leave</h1>
+    <p class="lede">CS Form No. 6 (Revised 2020), the PSHS copy. The applicant, the leave type
+      and the dates are written onto the printed blanks; section 7 is left for the office.</p>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">1</span><h2>Applicant</h2></div>
+      <div class="row">
+        <div><label>Office / department</label>
+          <input type="text" id="lvOffice" value="SOCCSKSARGEN REGION CAMPUS"></div>
+      </div>
+      <div class="row">
+        <div><label>Last name</label><input type="text" id="lvLast" value="BAMBA"></div>
+        <div><label>First name</label><input type="text" id="lvFirst" value="JADE"></div>
+        <div><label>Middle</label><input type="text" id="lvMiddle" value="F."></div>
+      </div>
+      <div class="row">
+        <div><label>Position</label><input type="text" id="lvPosition" value="Teacher III"></div>
+        <div><label>Salary</label><input type="text" id="lvSalary" value="P 33,000.00"></div>
+        <div><label>Date of filing</label><input type="date" id="lvFiled"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">2</span><h2>The leave</h2></div>
+      <div class="row">
+        <div><label>Type of leave</label>
+          <select id="lvType">
+            <option>Vacation Leave</option>
+            <option>Mandatory/Forced Leave</option>
+            <option>Sick Leave</option>
+            <option>Maternity Leave</option>
+            <option>Paternity Leave</option>
+            <option>Special Privilege Leave</option>
+            <option>Solo Parent Leave</option>
+            <option>Study Leave</option>
+            <option>10-Day VAWC Leave</option>
+            <option>Rehabilitation Privilege</option>
+            <option>Special Leave Benefits for Women</option>
+            <option>Special Emergency (Calamity) Leave</option>
+            <option>Adoption Leave</option>
+            <option>Others</option>
+          </select></div>
+        <div><label>Detail (6.B)</label>
+          <select id="lvDetail">
+            <option value="">—</option>
+            <option>Within the Philippines</option>
+            <option>Abroad</option>
+            <option>In Hospital</option>
+            <option>Out Patient</option>
+            <option>Completion of Master's Degree</option>
+            <option>BAR/Board Examination Review</option>
+            <option>Monetization of Leave Credits</option>
+            <option>Terminal Leave</option>
+          </select></div>
+        <div><label>Specify</label>
+          <input type="text" id="lvDetailText" placeholder="Illness, place, purpose"></div>
+      </div>
+      <div class="row">
+        <div><label>From</label><input type="date" id="lvFrom"></div>
+        <div><label>To</label><input type="date" id="lvTo"></div>
+        <div><label>Working days</label><input type="text" id="lvDays"></div>
+        <div><label>Commutation</label>
+          <select id="lvCommutation">
+            <option>Not Requested</option>
+            <option>Requested</option>
+          </select></div>
+      </div>
+      <span class="hint" id="lvDatesHint"></span>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">i</span><h2>What will be written</h2></div>
+      <div class="hint" id="lvSummary">Fill the form and press Preview.</div>
     </section>
   </div>
 
@@ -504,7 +582,7 @@ AEBVega
         <button class="btn primary" id="go">Preview</button>
         <button class="btn small" id="saveData" title="Keep what you have typed so you can
           come back to it later">Save data</button>
-        <button class="btn" id="steps" disabled>Download the steps as PDFs (.zip)</button>
+        <button class="btn" id="steps" disabled hidden>Save each step as a PDF (.zip)</button>
       </div>
       <div class="hint" id="draftState"></div>
       <div id="out">Waiting for a source PDF.</div>
@@ -516,7 +594,10 @@ AEBVega
     </section>
     <section class="card">
       <div class="cardhead"><span class="step">🗂</span><h2 id="archiveTitle">Saved PDFs</h2></div>
-      <span class="hint" id="archiveHint">Nothing saved yet — a preview you keep lands here.</span>
+      <div class="row" style="margin-bottom:8px">
+        <span class="hint" id="archiveHint" style="flex:1">Nothing saved yet.</span>
+        <button class="btn small" id="archiveFolder" title="Show the folder in Finder">Show folder</button>
+      </div>
       <div class="saved" id="archiveList"></div>
     </section>
   </aside>
@@ -993,12 +1074,14 @@ function say(message, kind) {
 $('go').onclick = async () => {
   try {
     $('go').disabled = true;
-    const cfg = DOC === 'wsp' ? wspConfig() : buildConfig();
+    const cfg = DOC === 'wsp' ? wspConfig()
+              : DOC === 'leave' ? leaveConfig()
+              : buildConfig();
     if (DOC === 'wsp' && !(cfg.from || (cfg.dates || []).length)) {
       say('Pick at least one date.', 'bad');
       return;
     }
-    if (DOC !== 'wsp' && !pdfBytes) {
+    if (DOC === 'dtr' && !pdfBytes) {
       say('Choose a source PDF first.', 'bad');
       return;
     }
@@ -1036,6 +1119,82 @@ $('steps').onclick = async () => {
     $('steps').disabled = false;
   }
 };
+
+/* ---------------------------------------------------------------- leave --- */
+const LEAVE_TYPES = ["Vacation Leave", "Mandatory/Forced Leave", "Sick Leave",
+  "Maternity Leave", "Paternity Leave", "Special Privilege Leave", "Solo Parent Leave",
+  "Study Leave", "10-Day VAWC Leave", "Rehabilitation Privilege",
+  "Special Leave Benefits for Women", "Special Emergency (Calamity) Leave",
+  "Adoption Leave", "Others"];
+
+function leaveDatesText(from, to) {
+  if (!from) return "";
+  const a = new Date(from + "T00:00:00");
+  const b = new Date((to || from) + "T00:00:00");
+  const month = d => d.toLocaleDateString(undefined, {month: 'long'});
+  const day = d => d.getDate();
+  if (a.toDateString() === b.toDateString()) {
+    return `${month(a)} ${day(a)}, ${a.getFullYear()}`;
+  }
+  if (month(a) === month(b) && a.getFullYear() === b.getFullYear()) {
+    return `${month(a)} ${day(a)}-${day(b)}, ${a.getFullYear()}`;
+  }
+  return `${month(a)} ${day(a)}, ${a.getFullYear()} to ` +
+         `${month(b)} ${day(b)}, ${b.getFullYear()}`;
+}
+
+function workingDays(from, to) {
+  if (!from) return "";
+  const a = new Date(from + 'T00:00:00');
+  const b = new Date((to || from) + 'T00:00:00');
+  let n = 0;
+  for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) n += 1;
+  }
+  return n ? `${n} day${n > 1 ? 's' : ''}` : "";
+}
+
+function updateLeaveHint() {
+  const from = $('lvFrom').value, to = $('lvTo').value || from;
+  const text = leaveDatesText(from, to);
+  $('lvDatesHint').textContent = text
+    ? `Inclusive dates on the form: ${text}` : 'Pick the days of the leave.';
+  if (from && !$('lvDays').value.trim()) $('lvDays').value = workingDays(from, to);
+  $('lvSummary').textContent = text
+    ? `${$('lvType').value} for ${text} (${$('lvDays').value || workingDays(from, to)}), ` +
+      `${$('lvCommutation').value.toLowerCase()}.`
+    : 'Fill the form and press Preview.';
+}
+
+['lvFrom', 'lvTo', 'lvType', 'lvDetail', 'lvCommutation', 'lvDays']
+  .forEach(id => { $(id).onchange = updateLeaveHint; });
+['lvOffice', 'lvLast', 'lvFirst', 'lvMiddle', 'lvPosition', 'lvSalary', 'lvFiled']
+  .forEach(id => { if ($(id)) $(id).onchange = updateLeaveHint; });
+
+function leaveConfig() {
+  const from = $('lvFrom').value, to = $('lvTo').value || from;
+  return {
+    doc: 'leave',
+    office: $('lvOffice').value.trim(),
+    nameLast: $('lvLast').value.trim(),
+    nameFirst: $('lvFirst').value.trim(),
+    nameMiddle: $('lvMiddle').value.trim(),
+    position: $('lvPosition').value.trim(),
+    salary: $('lvSalary').value.trim(),
+    dateOfFiling: $('lvFiled').value
+      ? new Date($('lvFiled').value + 'T00:00:00').toLocaleDateString(undefined,
+          {month: 'long', day: 'numeric', year: 'numeric'})
+      : '',
+    leaveType: $('lvType').value,
+    leaveDetail: $('lvDetail').value,
+    detailText: $('lvDetailText').value.trim(),
+    days: $('lvDays').value.trim() || workingDays(from, to),
+    dates: leaveDatesText(from, to),
+    commutation: $('lvCommutation').value,
+    from, to
+  };
+}
 
 /* ------------------------------------------------------------ school year --- */
 const SY_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -1248,6 +1407,12 @@ let PENDING = null;          // { token, name }
 
 function docTitle(cfg) {
   const pad = n => String(n).padStart(2, '0');
+  if (cfg.doc === 'leave') {
+    const first = (cfg.from || '').replace(/-/g, '_');
+    const last = (cfg.to || cfg.from || '').replace(/-/g, '_');
+    if (!first) return 'LEAVE';
+    return first === last ? `LEAVE_${first}` : `LEAVE_${first}_to_${last}`;
+  }
   if (cfg.doc === 'wsp') {
     const first = cfg.from || (cfg.dates || [])[0] || '';
     const last = cfg.to || cfg.from || first;
@@ -1336,6 +1501,18 @@ function human(size) {
 }
 
 const MODULE_NAME = { dtr: 'Daily Time Record', wsp: 'Substitution Plan' };
+
+$('archiveFolder').onclick = async () => {
+  try {
+    const res = await fetch('/archive?doc=' + encodeURIComponent(DOC));
+    const data = await res.json();
+    const bridge = window.webkit && window.webkit.messageHandlers &&
+                   window.webkit.messageHandlers.openURL;
+    const folder = data.folder || '';
+    if (bridge && folder) bridge.postMessage({ path: folder });
+    else say('Your saved files are in ' + folder, 'ok');
+  } catch (e) { /* nothing saved yet */ }
+};
 
 async function loadArchive() {
   try {
@@ -1426,11 +1603,19 @@ document.querySelectorAll('.docswitch button').forEach(btn => {
       b.classList.toggle('on', b === btn));
     $('dtrPanel').hidden = DOC !== 'dtr';
     $('wspPanel').hidden = DOC !== 'wsp';
+    $('leavePanel').hidden = DOC !== 'leave';
     $('go').textContent = 'Preview';
+    $('steps').hidden = DOC !== 'dtr';       // a DTR-only debugging aid
+    if (DOC === 'leave') {
+      $('saveData').hidden = true;
+      updateLeaveHint();
+    } else {
+      $('saveData').hidden = false;
+    }
     $('steps').disabled = true;
-    say(DOC === 'wsp'
-      ? 'Pick the day(s) you are away, then fill the plan.'
-      : (pdfBytes ? 'Ready.' : 'Waiting for a source PDF.'));
+    say(DOC === 'wsp' ? 'Pick the day(s) you are away, then fill the plan.'
+        : DOC === 'leave' ? 'Fill the applicant and the leave, then press Preview.'
+        : (pdfBytes ? 'Ready.' : 'Waiting for a source PDF.'));
     if (DOC === 'wsp') {
       previewWsp();
       loadSetup().then(() => loadSavedSubs()).then(() => loadWspRows());
@@ -1736,6 +1921,10 @@ $('wspSubs').oninput = () => {
   const iso = now.toISOString().slice(0, 10);
   $('wspDate1').value = iso;
   $('wspDate2').value = iso;
+  $('lvFiled').value = iso;
+  $('lvFrom').value = iso;
+  $('lvTo').value = iso;
+  updateLeaveHint();
   loadSetup().then(() => loadSavedSubs()).then(() => loadWspRows());
   loadArchive();
   loadDraft();

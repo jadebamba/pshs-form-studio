@@ -1,0 +1,72 @@
+"""Checks for the Application for Leave module (CS Form No. 6)."""
+from __future__ import annotations
+
+import io
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import leave  # noqa: E402
+from pypdf import PdfReader  # noqa: E402
+
+failures: list[str] = []
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    print(("  ok   " if ok else "  FAIL ") + label +
+          (f"  [{detail}]" if detail and not ok else ""))
+    if not ok:
+        failures.append(label)
+
+
+def main() -> int:
+    cfg = {"office": "SOCCSKSARGEN REGION CAMPUS", "nameLast": "BAMBA",
+           "nameFirst": "JADE", "nameMiddle": "F.", "position": "Teacher III",
+           "salary": "P 33,000.00", "dateOfFiling": "December 4, 2026",
+           "leaveType": "Sick Leave", "leaveDetail": "In Hospital",
+           "detailText": "Dengue", "days": "3 days",
+           "dates": "December 8-10, 2026", "commutation": "Not Requested"}
+
+    plan = leave.build_plan(cfg)
+    texts = [p["text"] for p in plan["placements"]]
+    print("fields")
+    for probe in ("BAMBA", "JADE", "F.", "Teacher III", "3 days",
+                  "December 8-10, 2026", "Dengue", "December 4, 2026"):
+        check(f"{probe!r} is placed", probe in texts)
+
+    print("ticks")
+    ticks = [p for p in plan["placements"] if p["role"] == "tick"]
+    check("three boxes are ticked (type, detail, commutation)", len(ticks) == 3,
+          str(len(ticks)))
+    sick = leave.LEAVE_TYPES["Sick Leave"]
+    check("the sick-leave box is the one marked",
+          any(abs(t["x"] + leave.TICK / 2 - sick[0]) < 0.5 for t in ticks))
+    check("the signature carries the full name",
+          "JADE F. BAMBA" in texts, str(texts))
+
+    print("output")
+    out, plan2 = leave.generate(leave.template_bytes(), cfg)
+    page = PdfReader(io.BytesIO(out)).pages[0]
+    check("still A4", abs(float(page.mediabox.width) - 595.3) < 1.5
+          and abs(float(page.mediabox.height) - 841.9) < 1.5,
+          f"{float(page.mediabox.width):.1f}x{float(page.mediabox.height):.1f}")
+    text = page.extract_text()
+    for probe in ("BAMBA", "Dengue", "In Hospital", "3 days"):
+        check(f"{probe!r} printed", probe in text)
+    check("no warnings for a complete form", plan2["warnings"] == [],
+          str(plan2["warnings"]))
+    check("an unknown leave type is reported",
+          leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
+
+    print()
+    if failures:
+        print(f"{len(failures)} check(s) failed")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

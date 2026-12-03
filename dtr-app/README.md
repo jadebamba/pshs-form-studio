@@ -57,6 +57,20 @@ Saved PDFs use the module and the period:
 
 A repeat of the same name gets ` (2)`, ` (3)` rather than overwriting.
 
+## Module 3 — Application for Leave (CS Form No. 6)
+
+The PSHS copy of CS Form No. 6 (Revised 2020), A4, one page. Fill in:
+
+* **Applicant** — office/department, last/first/middle name, position, salary, date of filing
+* **The leave** — type (the 14 printed choices), the 6.B detail line with its specification
+  (illness, place, purpose), the inclusive dates, working days, and commutation
+
+The app writes each value onto its printed blank and ticks the right box. Inclusive dates and
+working days are derived from the From/To dates (weekends skipped). **Section 7** — leave
+credits, recommendation, approval — is left for the office, as it should be.
+
+Saved as `LEAVE_yyyy_mm_dd.pdf` (or `LEAVE_a_to_b.pdf` for a range) in its own folder.
+
 ## Preview first, then keep
 
 Nothing is written until you approve it. **Preview** builds the PDF and shows it page by
