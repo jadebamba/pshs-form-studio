@@ -84,12 +84,19 @@
     color: var(--muted); text-transform: none;
   }
   .choice {
-    display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    display: flex; align-items: center; gap: 10px; padding: 10px 13px;
     border: 1px solid var(--line); border-radius: 10px; background: #fff;
-    font-size: 13px; cursor: pointer;
+    font-size: 13px; cursor: pointer; user-select: none;
   }
-  .choice input { margin: 0; }
+  .choice:hover { border-color: var(--line-strong); }
+  .choice .box {
+    width: 16px; height: 16px; flex: 0 0 16px; border: 1.6px solid #93a0b4;
+    border-radius: 3px; display: grid; place-items: center;
+    font-size: 12px; line-height: 1; color: #fff; background: #fff;
+  }
   .choice.on { border-color: var(--accent); background: var(--accent-soft); }
+  .choice.on .box { background: var(--accent); border-color: var(--accent); }
+  .choice.on .box::after { content: "\2713"; font-weight: 700; }
   .saved { display: flex; flex-direction: column; gap: 8px; }
   .saved .item {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px;
@@ -1210,22 +1217,31 @@ let chosenDetail = '';
 function radioRow(container, name, options, current) {
   container.innerHTML = '';
   options.forEach(label => {
-    const wrap = document.createElement('label');
+    const wrap = document.createElement('div');
     wrap.className = 'choice' + (label === current ? ' on' : '');
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.name = name;
-    input.value = label;
-    input.checked = label === current;
-    input.onchange = () => {
-      container.querySelectorAll('.choice').forEach(c => c.classList.remove('on'));
+    wrap.setAttribute('role', 'checkbox');
+    wrap.setAttribute('aria-checked', label === current ? 'true' : 'false');
+    wrap.tabIndex = 0;
+    const box = document.createElement('span');
+    box.className = 'box';
+    wrap.appendChild(box);
+    wrap.appendChild(document.createTextNode(label));
+
+    const choose = () => {
+      container.querySelectorAll('.choice').forEach(c => {
+        c.classList.remove('on');
+        c.setAttribute('aria-checked', 'false');
+      });
       wrap.classList.add('on');
+      wrap.setAttribute('aria-checked', 'true');
       if (name === 'lvDetail') chosenDetail = label;
       if (name === 'lvCommutation') chosenCommutation = label;
       refreshLeaveDetails();
     };
-    wrap.appendChild(input);
-    wrap.appendChild(document.createTextNode(label));
+    wrap.onclick = choose;
+    wrap.onkeydown = e => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); choose(); }
+    };
     container.appendChild(wrap);
   });
 }
