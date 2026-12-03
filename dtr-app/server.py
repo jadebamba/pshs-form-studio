@@ -195,7 +195,7 @@ def _handler_class(geo: dict):
             if self.path not in ("/generate", "/steps", "/read", "/wsp/rows",
                                  "/wsp/substitutes", "/preview", "/commit",
                                  "/discard", "/archive/delete", "/draft",
-                                 "/read-plan", "/setup"):
+                                 "/read-plan", "/setup", "/import-punches"):
                 return self._json(404, {"error": "not found"})
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -208,6 +208,9 @@ def _handler_class(geo: dict):
 
                 if self.path == "/setup":
                     return self._json(200, save_setup(payload))
+
+                if self.path == "/import-punches":
+                    return self._json(200, import_punches(payload.get("data") or ""))
 
                 if self.path == "/read-plan":
                     import dtrgen as _dg
@@ -615,6 +618,53 @@ def render_preview(pdf_bytes: bytes, token: str) -> list[str]:
     if not shots:
         shots = _render_with_pymupdf(pdf_bytes, folder)   # Windows / Linux
     return shots
+
+
+PUNCH_COLUMNS = ("amArrival", "amDeparture", "pmArrival", "pmDeparture")
+TIME_ONLY = __import__("re").compile(r"^([01]?\d|2[0-3]):[0-5]\d$")
+
+
+def import_punches(raw: str) -> dict:
+    """Turn the Timekeeper export into the DTR grid: {day: {column: "HH:MM"}}."""
+    import json as _json
+    import re as _re
+
+    try:
+        data = _json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError as exc:
+        return {"error": f"that is not the JSON the phone exports ({exc})"}
+
+    days = data.get("days") if isinstance(data, dict) else None
+    if not isinstance(days, list):
+        return {"error": "no days in that file — export it from the Timekeeper app"}
+
+    out: dict[str, dict[str, str]] = {}
+    skipped: list[str] = []
+    for row in days:
+        if not isinstance(row, dict):
+            continue
+        date = str(row.get("date") or "").strip()
+        match = _re.match(r"^(\d{4})-(\d{2})-(\d{2})$", date)
+        if not match:
+            skipped.append(date or "(no date)")
+            continue
+        day = int(match.group(3))
+        cells = {}
+        for column in PUNCH_COLUMNS:
+            value = str(row.get(column) or "").strip()
+            if not TIME_ONLY.match(value):
+                continue
+            if column in ("pmArrival", "pmDeparture"):
+                # the form writes the afternoon in 12-hour form: 17:29 -> 05:29
+                hour, minute = value.split(":")
+                twelve = int(hour) % 12 or 12
+                value = f"{twelve:02d}:{minute}"
+            cells[column] = value
+        if cells:
+            out[str(day)] = cells
+
+    return {"days": out, "count": len(out), "skipped": skipped,
+            "employee": (data.get("employee") if isinstance(data, dict) else "") or ""}
 
 
 def serve(port: int = 8765, host: str = "127.0.0.1", geo: dict | None = None):

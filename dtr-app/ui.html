@@ -353,6 +353,9 @@
         <div><label>Break — P.M. in</label><input type="text" id="breakIn" value="01:00"></div>
         <div style="flex:1.5"><button id="fillBreak" class="btn">Add to every working day</button></div>
         <div style="flex:0 0 auto"><button id="clearTimes" class="btn small">Clear</button></div>
+        <div style="flex:0 0 auto"><button id="importPunches" class="btn small"
+          title="Load the file the Timekeeper app exports">Import from the phone…</button></div>
+        <input type="file" id="importPunchesFile" accept=".json,application/json" hidden>
       </div>
       <span class="hint">Type in any cell; empty means “add nothing here”. Weekend and holiday
         rows are shaded because they take their word instead of times.</span>
@@ -737,6 +740,43 @@ $('clearTimes').onclick = () => {
   Object.keys(times).forEach(k => delete times[k]);
   buildGrid();
   say('Times cleared.');
+};
+
+$('importPunches').onclick = () => $('importPunchesFile').click();
+
+$('importPunchesFile').onchange = async () => {
+  const file = $('importPunchesFile').files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const res = await fetch('/import-punches', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: text })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'could not read that file');
+
+    let placed = 0;
+    Object.entries(data.days || {}).forEach(([day, cells]) => {
+      const d = Number(day);
+      if (!d || d > daysInMonth(Number($('year').value), Number($('month').value))) return;
+      const already = existing[d] || {};
+      times[d] = times[d] || {};
+      Object.entries(cells).forEach(([column, value]) => {
+        if (already[column]) return;          // never overwrite what is printed
+        times[d][column] = value;
+        placed += 1;
+      });
+    });
+    buildGrid();
+    const skipped = (data.skipped || []).length;
+    say(`${placed} time(s) imported for ${data.count} day(s)` +
+        (skipped ? `, ${skipped} row(s) skipped` : '') + '.', 'ok');
+  } catch (err) {
+    say('Could not import: ' + err.message, 'bad');
+  } finally {
+    $('importPunchesFile').value = '';
+  }
 };
 
 ['year', 'month', 'saturday', 'sunday', 'holidays', 'skipDays'].forEach(id => {

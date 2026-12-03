@@ -23,3 +23,9 @@ dtr-app-share/
 dtr-app/tests/fixtures/*.pdf
 dtr-app/Substitutes by session.pdf
 dtr-app/Substitutes by session.xlsx
+
+# Xcode
+ios/**/xcuserdata/
+ios/**/DerivedData/
+*.xcuserstate
+build/
