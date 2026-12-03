@@ -84,19 +84,15 @@
     color: var(--muted); text-transform: none;
   }
   .choice {
-    display: flex; align-items: center; gap: 10px; padding: 10px 13px;
-    border: 1px solid var(--line); border-radius: 10px; background: #fff;
-    font-size: 13px; cursor: pointer; user-select: none;
+    display: flex; align-items: center; padding: 10px 14px;
+    border: 1px solid transparent; border-radius: 9px; background: transparent;
+    font-size: 13px; cursor: pointer; user-select: none; color: var(--muted);
   }
-  .choice:hover { border-color: var(--line-strong); }
-  .choice .box {
-    width: 16px; height: 16px; flex: 0 0 16px; border: 1.6px solid #93a0b4;
-    border-radius: 3px; display: grid; place-items: center;
-    font-size: 12px; line-height: 1; color: #fff; background: #fff;
+  .choice:hover { background: rgba(0, 0, 0, .035); color: var(--ink); }
+  .choice.on {
+    background: var(--accent-soft); border-color: var(--accent);
+    color: var(--ink); font-weight: 600;
   }
-  .choice.on { border-color: var(--accent); background: var(--accent-soft); }
-  .choice.on .box { background: var(--accent); border-color: var(--accent); }
-  .choice.on .box::after { content: "\2713"; font-weight: 700; }
   .saved { display: flex; flex-direction: column; gap: 8px; }
   .saved .item {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px;
@@ -1213,6 +1209,7 @@ const NEEDS_SPECIFY = {
 };
 
 let chosenDetail = '';
+let lastType = '';
 
 function radioRow(container, name, options, current) {
   container.innerHTML = '';
@@ -1222,20 +1219,23 @@ function radioRow(container, name, options, current) {
     wrap.setAttribute('role', 'checkbox');
     wrap.setAttribute('aria-checked', label === current ? 'true' : 'false');
     wrap.tabIndex = 0;
-    const box = document.createElement('span');
-    box.className = 'box';
-    wrap.appendChild(box);
     wrap.appendChild(document.createTextNode(label));
 
     const choose = () => {
+      const wasOn = wrap.classList.contains('on');
       container.querySelectorAll('.choice').forEach(c => {
         c.classList.remove('on');
         c.setAttribute('aria-checked', 'false');
       });
-      wrap.classList.add('on');
-      wrap.setAttribute('aria-checked', 'true');
-      if (name === 'lvDetail') chosenDetail = label;
-      if (name === 'lvCommutation') chosenCommutation = label;
+      if (wasOn) {                       // nothing shaded at all
+        if (name === 'lvDetail') chosenDetail = '';
+        if (name === 'lvCommutation') chosenCommutation = '';
+      } else {
+        wrap.classList.add('on');
+        wrap.setAttribute('aria-checked', 'true');
+        if (name === 'lvDetail') chosenDetail = label;
+        if (name === 'lvCommutation') chosenCommutation = label;
+      }
       refreshLeaveDetails();
     };
     wrap.onclick = choose;
@@ -1268,7 +1268,11 @@ function refreshLeaveDetails() {
       "Others": 'Other purpose:'
     }[type] || '';
     $('lv6bHint').textContent = heading;
-    if (!allowed.includes(chosenDetail)) chosenDetail = allowed[0];
+    const typeChanged = type !== lastType;
+    lastType = type;
+    if (!allowed.includes(chosenDetail)) {
+      chosenDetail = typeChanged ? (allowed[0] || '') : '';
+    }
     radioRow(box, 'lvDetail', allowed, chosenDetail);
   }
 
