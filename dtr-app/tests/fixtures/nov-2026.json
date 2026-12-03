@@ -1,0 +1,72 @@
+{
+  "_comment": "November 2026 — the exact configuration used for Jade F. Bamba's DTR. Copy this file for other months/people.",
+  "year": 2026,
+  "month": 11,
+  "people": {
+    "employee": "JUAN D. DELA CRUZ",
+    "inCharge": "MARIA S. SANTOS"
+  },
+  "replaceNamesInTemplate": true,
+  "saturdaysLine": {
+    "enabled": true,
+    "text": "As required"
+  },
+  "weekendLabels": {
+    "enabled": true,
+    "saturday": "Saturday",
+    "sunday": "Sunday"
+  },
+  "holidays": {
+    "2": "Holiday",
+    "30": "Holiday"
+  },
+  "break": {
+    "days": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11,
+      12,
+      13,
+      17,
+      18,
+      19,
+      20,
+      23,
+      24,
+      25,
+      26,
+      27
+    ],
+    "amDeparture": "12:00",
+    "pmArrival": "01:00"
+  },
+  "manual": {
+    "3": {
+      "amArrival": "08:11",
+      "pmDeparture": "05:29"
+    },
+    "4": {
+      "amArrival": "06:59",
+      "pmDeparture": "04:51"
+    },
+    "6": {
+      "pmArrival": "01:00",
+      "pmDeparture": "05:00"
+    }
+  },
+  "notes": {
+    "16": {
+      "text": "On Sick Leave",
+      "italic": true
+    },
+    "6": {
+      "text": "Official Travel: Training",
+      "area": "late",
+      "patch": "row"
+    }
+  },
+  "skipDays": []
+}

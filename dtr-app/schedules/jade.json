@@ -1,0 +1,256 @@
+{
+  "teacher": "JADE F. BAMBA",
+  "campus": "SOCCSKSARGEN REGION CAMPUS IN KORONADAL CITY",
+  "approvedBy": "ALMIE B. PANAGUITON",
+  "_comment": "0=Mon .. 4=Fri. kind 'class' fills the plan; 'duty' and 'break' are shown but never substitute-able.",
+  "slots": [
+    {
+      "day": 0,
+      "start": "07:15",
+      "end": "08:05",
+      "kind": "duty",
+      "label": "FLAG RAISING"
+    },
+    {
+      "day": 0,
+      "start": "08:10",
+      "end": "09:00",
+      "kind": "class",
+      "section": "12-AB"
+    },
+    {
+      "day": 0,
+      "start": "09:00",
+      "end": "09:30",
+      "kind": "break",
+      "label": "MORNING BREAK"
+    },
+    {
+      "day": 0,
+      "start": "09:30",
+      "end": "10:20",
+      "kind": "class",
+      "section": "12-EF"
+    },
+    {
+      "day": 0,
+      "start": "10:25",
+      "end": "11:00",
+      "kind": "duty",
+      "label": "Consultation Period"
+    },
+    {
+      "day": 0,
+      "start": "11:05",
+      "end": "12:05",
+      "kind": "break",
+      "label": "LUNCH BREAK"
+    },
+    {
+      "day": 0,
+      "start": "12:10",
+      "end": "13:00",
+      "kind": "class",
+      "section": "11-AB"
+    },
+    {
+      "day": 0,
+      "start": "14:30",
+      "end": "15:20",
+      "kind": "class",
+      "section": "11-EF"
+    },
+    {
+      "day": 0,
+      "start": "15:25",
+      "end": "16:15",
+      "kind": "class",
+      "section": "11-GH"
+    },
+    {
+      "day": 1,
+      "start": "08:10",
+      "end": "09:00",
+      "kind": "class",
+      "section": "12-CD"
+    },
+    {
+      "day": 1,
+      "start": "09:00",
+      "end": "09:30",
+      "kind": "break",
+      "label": "MORNING BREAK"
+    },
+    {
+      "day": 1,
+      "start": "09:30",
+      "end": "10:20",
+      "kind": "class",
+      "section": "12-AB"
+    },
+    {
+      "day": 1,
+      "start": "10:25",
+      "end": "11:00",
+      "kind": "duty",
+      "label": "Consultation Period"
+    },
+    {
+      "day": 1,
+      "start": "11:05",
+      "end": "12:05",
+      "kind": "break",
+      "label": "LUNCH BREAK"
+    },
+    {
+      "day": 1,
+      "start": "12:10",
+      "end": "13:00",
+      "kind": "class",
+      "section": "11-AB"
+    },
+    {
+      "day": 1,
+      "start": "13:35",
+      "end": "14:25",
+      "kind": "class",
+      "section": "11-CD"
+    },
+    {
+      "day": 1,
+      "start": "14:30",
+      "end": "15:20",
+      "kind": "class",
+      "section": "11-GH"
+    },
+    {
+      "day": 2,
+      "start": "07:15",
+      "end": "08:05",
+      "kind": "class",
+      "section": "12-AB"
+    },
+    {
+      "day": 2,
+      "start": "08:10",
+      "end": "09:00",
+      "kind": "class",
+      "section": "12-CD"
+    },
+    {
+      "day": 2,
+      "start": "09:00",
+      "end": "09:30",
+      "kind": "break",
+      "label": "MORNING BREAK"
+    },
+    {
+      "day": 2,
+      "start": "09:30",
+      "end": "10:20",
+      "kind": "class",
+      "section": "12-EF"
+    },
+    {
+      "day": 2,
+      "start": "10:25",
+      "end": "11:00",
+      "kind": "duty",
+      "label": "Consultation Period"
+    },
+    {
+      "day": 2,
+      "start": "11:05",
+      "end": "12:05",
+      "kind": "break",
+      "label": "LUNCH BREAK"
+    },
+    {
+      "day": 2,
+      "start": "12:10",
+      "end": "13:00",
+      "kind": "class",
+      "section": "11-AB"
+    },
+    {
+      "day": 2,
+      "start": "13:35",
+      "end": "14:25",
+      "kind": "class",
+      "section": "11-CD"
+    },
+    {
+      "day": 2,
+      "start": "15:25",
+      "end": "16:15",
+      "kind": "class",
+      "section": "11-EF"
+    },
+    {
+      "day": 3,
+      "start": "08:10",
+      "end": "09:00",
+      "kind": "class",
+      "section": "12-CD"
+    },
+    {
+      "day": 3,
+      "start": "09:00",
+      "end": "09:30",
+      "kind": "break",
+      "label": "MORNING BREAK"
+    },
+    {
+      "day": 3,
+      "start": "09:30",
+      "end": "10:20",
+      "kind": "class",
+      "section": "12-EF"
+    },
+    {
+      "day": 3,
+      "start": "10:25",
+      "end": "11:00",
+      "kind": "duty",
+      "label": "Consultation Period"
+    },
+    {
+      "day": 3,
+      "start": "11:05",
+      "end": "12:05",
+      "kind": "break",
+      "label": "LUNCH BREAK"
+    },
+    {
+      "day": 3,
+      "start": "12:10",
+      "end": "13:00",
+      "kind": "class",
+      "section": "11-GH"
+    },
+    {
+      "day": 3,
+      "start": "13:35",
+      "end": "14:25",
+      "kind": "class",
+      "section": "11-CD"
+    },
+    {
+      "day": 3,
+      "start": "14:30",
+      "end": "15:20",
+      "kind": "class",
+      "section": "11-EF"
+    }
+  ],
+  "rooms": {
+    "12-AB": "ASTB 103",
+    "12-CD": "ASTB 102",
+    "12-EF": "ASTB 101",
+    "11-AB": "ASTB 201",
+    "11-CD": "ASTB 202",
+    "11-EF": "ASTB 203",
+    "11-GH": "ASTB 206"
+  },
+  "substituteLookupUrl": "https://script.google.com/a/macros/src.pshs.edu.ph/s/AKfycbxsu0I66-c0Qo3R116sRXQbekfL8U8Zf9h0jHmAdb5Cxj9OrQx2Rd1nWANbkrzYXQYw/exec"
+}

@@ -1,0 +1,220 @@
+{
+  "_comment": "Calibration for Civil Service Form No. 48, US Letter, two form copies per page. Units are PDF points with a bottom-left origin. Measured from the blank form; change these numbers to support another template.",
+  "name": "csc48-letter",
+  "page": {
+    "width": 612,
+    "height": 792
+  },
+  "rowStep": 12.96,
+  "day1BaselineY": 600.48,
+  "style": {
+    "baseSize": 8.025,
+    "labelMaxSize": 8.025,
+    "valueMaxSize": 8.025,
+    "timeSize": 8.025,
+    "nameSize": 8.025,
+    "cellPadX": 2.06,
+    "valuePadX": 0.72
+  },
+  "templateEdits": {
+    "_comment": "Printed 'Jade Bamba' runs (text matrices) and the two stroked rules under them. They are deleted from the template and redrawn, so no stale name survives in the text layer.",
+    "nameRuns": [
+      {
+        "x": 175.36,
+        "y": 104.96
+      },
+      {
+        "x": 583.36,
+        "y": 104.96
+      },
+      {
+        "x": 172.48,
+        "y": 882.56
+      },
+      {
+        "x": 580.48,
+        "y": 882.56
+      },
+      {
+        "x": 175.36,
+        "y": 106.08
+      },
+      {
+        "x": 583.36,
+        "y": 106.08
+      }
+    ]
+  },
+  "instances": [
+    {
+      "name": "left copy",
+      "page": 1,
+      "rows": 30,
+      "amArrival": {
+        "x": 45.54,
+        "width": 39.96
+      },
+      "saturdaysLine": {
+        "x": 199.44,
+        "width": 89.16,
+        "baseline": 659.2
+      },
+      "lateBand": {
+        "x": 207.54,
+        "width": 80.64
+      },
+      "columns": {
+        "amArrival": {
+          "cx": 65.52,
+          "width": 39.96
+        },
+        "amDeparture": {
+          "cx": 105.93,
+          "width": 40.86
+        },
+        "pmArrival": {
+          "cx": 146.61,
+          "width": 40.5
+        },
+        "pmDeparture": {
+          "cx": 187.2,
+          "width": 40.68
+        }
+      },
+      "names": {
+        "header": {
+          "cx": 154.04,
+          "baseline": 713.28
+        },
+        "signature": {
+          "cx": 152.99,
+          "baseline": 130.08
+        },
+        "underline": {
+          "y": 712.44,
+          "thickness": 0.6,
+          "overhang": 1.2
+        },
+        "inCharge": {
+          "cx": 153.0,
+          "baseline": 65.28
+        },
+        "inChargeRule": {
+          "x": 18.72,
+          "width": 269.88,
+          "y": 61.68,
+          "thickness": 0.72,
+          "draw": false
+        }
+      },
+      "period": {
+        "cx": 154.14,
+        "baseline": 691.68,
+        "underlineY": 690.84,
+        "thickness": 0.6,
+        "maxWidth": 120,
+        "runs": [
+          {
+            "x": 121.2,
+            "y": 691.68,
+            "space": "page"
+          },
+          {
+            "x": 121.2,
+            "y": 690.84,
+            "space": "page"
+          }
+        ]
+      },
+      "timesBand": {
+        "x": 45.54,
+        "width": 162.0
+      }
+    },
+    {
+      "name": "right copy",
+      "page": 1,
+      "rows": 30,
+      "amArrival": {
+        "x": 350.1,
+        "width": 40.68
+      },
+      "saturdaysLine": {
+        "x": 506.16,
+        "width": 88.56,
+        "baseline": 659.2
+      },
+      "lateBand": {
+        "x": 512.1,
+        "width": 81.9
+      },
+      "columns": {
+        "amArrival": {
+          "cx": 370.44,
+          "width": 40.68
+        },
+        "amDeparture": {
+          "cx": 411.3,
+          "width": 41.04
+        },
+        "pmArrival": {
+          "cx": 452.07,
+          "width": 40.5
+        },
+        "pmDeparture": {
+          "cx": 492.21,
+          "width": 39.78
+        }
+      },
+      "names": {
+        "header": {
+          "cx": 460.04,
+          "baseline": 713.28
+        },
+        "signature": {
+          "cx": 458.99,
+          "baseline": 130.08
+        },
+        "underline": {
+          "y": 712.44,
+          "thickness": 0.6,
+          "overhang": 1.2
+        },
+        "inCharge": {
+          "cx": 459.0,
+          "baseline": 65.28
+        },
+        "inChargeRule": {
+          "x": 324.6,
+          "width": 270.12,
+          "y": 61.68,
+          "thickness": 0.72,
+          "draw": true
+        }
+      },
+      "period": {
+        "cx": 470.74,
+        "baseline": 691.68,
+        "underlineY": 690.84,
+        "thickness": 0.6,
+        "maxWidth": 120,
+        "runs": [
+          {
+            "x": 427.8,
+            "y": 691.68,
+            "space": "page"
+          },
+          {
+            "x": 427.8,
+            "y": 690.84,
+            "space": "page"
+          }
+        ]
+      },
+      "timesBand": {
+        "x": 350.1,
+        "width": 162.0
+      }
+    }
+  ]
+}

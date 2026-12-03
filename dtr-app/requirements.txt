@@ -1,0 +1,6 @@
+# required: pure Python, works on any Python 3.9+ (Windows, macOS, Linux)
+pypdf>=4
+
+# optional: renders the preview page images without needing macOS.
+# Without it the preview shows the PDF in the browser's own viewer instead.
+pymupdf>=1.24

@@ -1,0 +1,25 @@
+# build output and local environments
+dtr-app/macapp/build/
+dtr-app/.venv/
+dtr-app/work/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# generated documents (personal data — never commit)
+*.pdf
+!dtr-app/assets/templates/wsp-blank.pdf
+!dtr-app/tests/fixtures/*.pdf
+!dtr-app/Substitutes by session.pdf
+
+# share bundles
+dtr-app-share.zip
+dtr-app-share/
+
+# macOS
+.DS_Store
+
+# personal data — never publish
+dtr-app/tests/fixtures/*.pdf
+dtr-app/Substitutes by session.pdf
+dtr-app/Substitutes by session.xlsx

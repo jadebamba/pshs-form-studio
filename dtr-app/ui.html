@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSHS Form Studio</title>
+<style>
+  :root {
+    --ink: #0b1220;
+    --muted: #5b6474;
+    --faint: #8a93a3;
+    --line: #e3e7ee;
+    --line-strong: #cfd6e2;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --accent: #0b5fff;
+    --accent-soft: #eaf1ff;
+    --ok: #0a7d43;
+    --ok-soft: #e8f6ee;
+    --warn: #8a5a00;
+    --warn-soft: #fff8e8;
+    --warn-line: #f0dcae;
+    --off: #f4f6f9;
+    --yellow: #fff8cc;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(11, 18, 32, .04), 0 8px 24px rgba(11, 18, 32, .05);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- left rail ---------- */
+  body { display: flex; min-height: 100vh; }
+  .rail {
+    flex: 0 0 228px; box-sizing: border-box; height: 100vh; position: sticky; top: 0;
+    display: flex; flex-direction: column; gap: 6px; padding: 20px 16px 18px;
+    background: #fff; border-right: 1px solid var(--line);
+  }
+  .rail .mark { width: 118px; height: auto; display: block; margin: 2px 0 12px 2px; }
+  .rail .name { font-size: 16px; font-weight: 680; letter-spacing: -.012em; }
+  .rail .sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .rail .docswitch { margin-top: 18px; }
+  .railfoot {
+    margin-top: auto; display: flex; align-items: center; gap: 7px;
+    font-size: 11px; color: var(--faint);
+  }
+  .railfoot .dot { width: 7px; height: 7px; border-radius: 50%; background: #2f9e63; }
+  /* ---------- preview sheet ---------- */
+  .veil {
+    position: fixed; inset: 0; background: rgba(11,18,32,.42); z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .veil[hidden] { display: none; }
+  .sheet {
+    background: var(--card); border-radius: 14px; box-shadow: 0 24px 60px rgba(11,18,32,.28);
+    width: min(1080px, 100%); max-height: 100%; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sheet header {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet header h3 { margin: 0; font-size: 15px; font-weight: 650; }
+  .sheet header .muted { color: var(--muted); font-size: 12.5px; }
+  .sheet .pages { overflow: auto; padding: 16px 18px; background: #eef1f6; flex: 1; }
+  .sheet .pages img {
+    display: block; width: 100%; max-width: 980px; margin: 0 auto 14px;
+    background: #fff; border-radius: 6px; box-shadow: 0 2px 10px rgba(11,18,32,.12);
+  }
+  .sheet footer {
+    display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+    border-top: 1px solid var(--line); background: var(--card);
+  }
+  .sheet .warn { color: var(--warn); font-size: 12px; flex: 1; }
+  /* ---------- archive ---------- */
+  .saved { display: flex; flex-direction: column; gap: 8px; }
+  .saved .item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  .saved .item .grow { flex: 1; min-width: 0; }
+  .saved .item .nm {
+    font-size: 13px; font-weight: 560; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saved .item .meta { font-size: 11.5px; color: var(--faint); }
+  .saved .empty { color: var(--faint); font-size: 12.5px; }
+  /* ---------- shell ---------- */
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  main {
+    flex: 1; min-width: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 420px);
+    gap: 22px; padding: 22px 26px 40px; width: 100%;
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    .rail { position: static; height: auto; flex: 0 0 auto; }
+    .rail .docswitch { flex-direction: row; }
+    .rail .docswitch button { text-align: center; }
+  }
+  h1 { font-size: 20px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 6px; }
+  .lede { margin: 0 0 20px; color: var(--muted); max-width: 96ch; }
+
+  section.card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 18px 20px;
+  }
+  section.card + section.card { margin-top: 18px; }
+  .cardhead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .step {
+    flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 11.5px; font-weight: 700; display: grid; place-items: center;
+    transform: translateY(1px);
+  }
+  .cardhead h2 { font-size: 14px; margin: 0; letter-spacing: -.01em; }
+  .cardhead .hint { margin-left: auto; }
+
+  /* ---------- form controls ---------- */
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+          margin: 14px 0 5px; }
+  .cardhead + label, fieldset > label:first-child { margin-top: 0; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 8px 10px; color: var(--ink); background: #fff;
+    border: 1px solid var(--line-strong); border-radius: 8px;
+    font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: border-color .12s, box-shadow .12s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(11, 95, 255, .14);
+  }
+  textarea { resize: vertical; }
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .row > * { flex: 1; min-width: 0; }
+  .hint { font-size: 11.5px; color: var(--faint); line-height: 1.5; margin-top: 6px; display: block; }
+  .hint code { font-size: 11px; background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 12px; }
+  .check input { width: 15px; height: 15px; accent-color: var(--accent); }
+
+  .btn {
+    font: 600 13px/1 -apple-system, system-ui, sans-serif; color: var(--ink);
+    background: #fff; border: 1px solid var(--line-strong); border-radius: 8px;
+    padding: 10px 14px; cursor: pointer; transition: background .12s, border-color .12s,
+    box-shadow .12s, transform .05s;
+  }
+  .btn:hover { background: #f7f9fc; border-color: #b9c2d2; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    box-shadow: 0 1px 2px rgba(11, 95, 255, .35), 0 6px 16px rgba(11, 95, 255, .22);
+  }
+  .btn.primary:hover { background: #0953e0; }
+  .btn.small { padding: 6px 10px; font-size: 12px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+  /* ---------- drop zone ---------- */
+  #drop {
+    border: 1.5px dashed var(--line-strong); border-radius: 10px;
+    background: #fbfcfe; padding: 26px 18px; text-align: center;
+    color: var(--muted); cursor: pointer; transition: border-color .12s, background .12s;
+  }
+  #drop:hover, #drop.hover { border-color: var(--accent); background: var(--accent-soft); }
+  #drop .big { display: block; font-size: 14px; font-weight: 600; color: var(--ink);
+               margin-bottom: 3px; }
+  #fileInfo { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- day grid ---------- */
+  .gridwrap { margin-top: 12px; max-height: 420px; overflow: auto;
+              border: 1px solid var(--line); border-radius: 10px; }
+  table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.grid thead th {
+    position: sticky; top: 0; z-index: 2; background: #f7f9fc;
+    font: 600 10.5px/1.3 -apple-system, system-ui, sans-serif;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+    text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  table.grid td { padding: 3px 4px; border-bottom: 1px solid #eef1f6; text-align: center; }
+  table.grid tbody tr:nth-child(even) td { background: #fbfcfe; }
+  table.grid tbody tr.off td { background: var(--off); }
+  table.grid td.day { font-weight: 650; width: 38px; text-align: right; padding-right: 8px; }
+  table.grid td.wk { color: var(--faint); font-size: 11px; width: 34px; text-align: left; }
+  table.grid td input {
+    padding: 5px 4px; font-size: 12.5px; text-align: center; border-color: transparent;
+    background: transparent; border-radius: 6px;
+  }
+  table.grid td input:hover { border-color: var(--line-strong); background: #fff; }
+  table.grid td.has input { background: var(--yellow); cursor: help; }
+  table.grid td.has { position: relative; }
+  table.grid td.has::after {
+    content: "on form"; position: absolute; top: 0; right: 2px;
+    font-size: 7.5px; letter-spacing: .02em; color: #8a6d1f; opacity: .75;
+    pointer-events: none;
+  }
+  table.grid td.has input::placeholder { color: #8a6d1f; font-style: italic; opacity: 1; }
+  table.grid .auto { font-size: 12px; font-style: italic; color: #475569; text-align: left;
+                     padding-left: 6px; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px;
+            color: var(--muted); margin-top: 8px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--yellow);
+            border: 1px solid #e6d98f; display: inline-block; }
+
+  /* ---------- note / block rows ---------- */
+  .entryrow { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .entryrow input[type=number] { width: 62px; flex: 0 0 62px; text-align: center; }
+  .entryrow input[type=text] { flex: 1; }
+  .entryrow textarea { flex: 1; }
+  .entryrow select { width: 152px; flex: 0 0 152px; font-family: -apple-system, system-ui, sans-serif; }
+  .entryrow .dash { color: var(--faint); padding-top: 8px; }
+  .entryrow .check { margin-top: 8px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .entryrow .kill {
+    border: 1px solid var(--line-strong); background: #fff; color: var(--muted);
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 15px;
+    line-height: 1; margin-top: 2px;
+  }
+  .entryrow .kill:hover { color: #b3261e; border-color: #e8b7b2; background: #fdf3f2; }
+  .empty { font-size: 12.5px; color: var(--faint); padding: 4px 0 8px; }
+
+  /* ---------- aside ---------- */
+  .docswitch { display: flex; flex-direction: column; gap: 6px; }
+  .docswitch button {
+    display: block; width: 100%; text-align: left; border: 1px solid transparent;
+    background: transparent; border-radius: 10px; padding: 10px 12px; cursor: pointer;
+    font: 600 13px -apple-system, system-ui, sans-serif; color: var(--muted);
+  }
+  .docswitch button span {
+    display: block; margin-top: 3px; font-size: 10.5px; font-weight: 450;
+    color: var(--faint); letter-spacing: .01em;
+  }
+  .docswitch button:hover { background: #f6f8fb; color: var(--ink); }
+  .docswitch button.on {
+    background: #fff; border-color: var(--line-strong); color: var(--ink);
+    box-shadow: 0 1px 2px rgba(11,18,32,.07);
+  }
+  .docswitch button.on span { color: var(--muted); }
+  aside { position: sticky; top: 22px; align-self: start; }
+  .actions { display: grid; gap: 9px; }
+  #out {
+    margin-top: 14px; font-size: 12.5px; line-height: 1.55; color: var(--muted);
+    background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px;
+    padding: 11px 12px; min-height: 44px; white-space: pre-wrap;
+  }
+  #out.ok { background: var(--ok-soft); border-color: #c9e7d5; color: #0b5c34; }
+  #out.bad { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
+  #out .strong { font-weight: 650; }
+  .steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    counter-increment: s; font-size: 12px; color: var(--muted);
+    padding: 5px 0 5px 26px; position: relative; border-top: 1px solid #eef1f6;
+  }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 5px;
+    width: 17px; height: 17px; border-radius: 50%; background: #eef1f6;
+    color: var(--muted); font-size: 10.5px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .steps b { color: var(--ink); font-weight: 600; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+  pre#cfg {
+    font-size: 11px; line-height: 1.5; background: #0b1220; color: #d7e0ee;
+    padding: 12px; border-radius: 10px; overflow: auto; max-height: 240px;
+  }
+  .foot { color: var(--faint); font-size: 11.5px; padding: 0 26px 28px; }
+</style>
+</head>
+<body>
+
+<div class="rail">
+  <img class="mark" src="/assets/mark.png" alt="Philippine Science High School — SOCCSKSARGEN Region Campus">
+  <div class="name">PSHS Form Studio</div>
+  <div class="sub">Philippine Science High School<br>SOCCSKSARGEN Region Campus<br>in Koronadal City</div>
+  <nav class="docswitch">
+    <button data-doc="dtr" class="on">Daily Time Record<span>Civil Service Form No. 48</span></button>
+    <button data-doc="wsp">Substitution Plan<span>PSHS-00-F-HRU-34</span></button>
+  </nav>
+  <div class="railfoot"><span class="dot"></span>local · nothing leaves this Mac</div>
+</div>
+
+<div class="content">
+<main>
+  <div id="dtrPanel">
+    <h1>Fill a Daily Time Record</h1>
+    <p class="lede">Drop the blank form, set the period and the people, then mark the days.
+      Weekend and holiday words, break times, remarks and names are placed from the form's
+      own measurements — never typed over it.</p>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">1</span><h2>Source form</h2></div>
+      <div id="drop">
+        <span class="big">Drop the blank DTR PDF here</span>
+        or click to choose a file
+        <input type="file" id="file" accept="application/pdf" hidden>
+      </div>
+      <div id="fileInfo"></div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">2</span><h2>Period and people</h2></div>
+      <div class="row">
+        <div><label>Year</label><input type="number" id="year" value="2026"></div>
+        <div><label>Month</label>
+          <select id="month">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+      </div>
+      <label>Period to print</label>
+      <input type="text" id="period" placeholder="e.g. December 1-31, 2025">
+      <span class="hint">Leave empty to keep the month printed on the sheet. Filling it in
+        rewrites the “For the month of” line and its rule.</span>
+      <label>Employee name</label>
+      <input type="text" id="employee" placeholder="e.g. EMPLOYEE NAME">
+      <label>In Charge</label>
+      <input type="text" id="inCharge" placeholder="e.g. IN CHARGE NAME">
+      <div class="check"><input type="checkbox" id="replaceNames" checked>
+        <span>Replace the name printed on the blank form</span></div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">3</span><h2>Day rules</h2></div>
+      <div class="row">
+        <div><label>Saturday word</label><input type="text" id="saturday" value="Saturday"></div>
+        <div><label>Sunday word</label><input type="text" id="sunday" value="Sunday"></div>
+      </div>
+      <label>Saturdays official hours</label>
+      <input type="text" id="saturdaysAs" value="As required">
+      <label>Holidays</label>
+      <input type="text" id="holidays" placeholder="2 Holiday, 30 Holiday">
+      <span class="hint">Day number then the word — <code>2 Holiday, 30 Holiday</code>.
+        Leave empty for none.</span>
+      <label>Days to leave untouched</label>
+      <input type="text" id="skipDays" placeholder="e.g. 7, 8 (worked weekends)">
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">4</span><h2>Times</h2></div>
+      <div class="row">
+        <div><label>Break — A.M. out</label><input type="text" id="breakOut" value="12:00"></div>
+        <div><label>Break — P.M. in</label><input type="text" id="breakIn" value="01:00"></div>
+        <div style="flex:1.5"><button id="fillBreak" class="btn">Add to every working day</button></div>
+        <div style="flex:0 0 auto"><button id="clearTimes" class="btn small">Clear</button></div>
+      </div>
+      <span class="hint">Type in any cell; empty means “add nothing here”. Weekend and holiday
+        rows are shaded because they take their word instead of times.</span>
+      <div class="gridwrap"><table class="grid" id="grid"></table></div>
+      <div class="legend"><span class="swatch"></span> already on the form — read-only, so the
+        app can never print a second value in that cell</div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">5</span><h2>Notes</h2></div>
+      <span class="hint">A note replaces that day's A.M. Arrival word, or spans the Late /
+        Undertime band. Press Enter in the box for a second line.</span>
+      <div id="notes" style="margin-top:12px"></div>
+      <button id="addNote" class="btn small">Add a note</button>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">6</span><h2>Merged blocks</h2></div>
+      <span class="hint">Fuse several days into one cell with a single comment: the
+        <b>Late / Undertime</b> band, or all four <b>time columns</b> (the comment is centred
+        there). Rules inside the block are cleared and anything already printed for those days
+        is replaced.</span>
+      <div id="blocks" style="margin-top:12px"></div>
+      <button id="addBlock" class="btn small">Add a merged block</button>
+    </section>
+  </div>
+
+  <div id="wspPanel" hidden>
+    <h1>Fill a Work Substitution Plan</h1>
+    <p class="lede">Pick the days you will be away, <b>From</b> and <b>To</b> (both counted).
+      The classes for each day come from your timetable, so the sheets are built from the
+      schedule — not typed row by row. A range that needs more than six rows continues on
+      another sheet automatically.</p>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">1</span><h2>When</h2></div>
+      <div class="row">
+        <div><label>From</label><input type="date" id="wspDate1"></div>
+        <div><label>To (inclusive)</label><input type="date" id="wspDate2"></div>
+      </div>
+      <span class="hint" id="wspDays"></span>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn small" id="wspImport">
+          Import a plan…</button></div>
+        <div style="flex:1" id="wspImportState" class="hint"></div>
+      </div>
+      <input type="file" id="wspImportFile" accept="application/pdf" hidden>
+      <label>Reason for substitution</label>
+      <input type="text" id="wspReason" placeholder="e.g. Official Travel (S.O. # …)">
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">2</span><h2>Classes and expected output</h2></div>
+      <span class="hint">These rows come from your timetable for the chosen day(s). Type the
+        expected output per class — each cell grows to fit what you write, and the sheet is
+        continued on another page when the rows no longer fit.</span>
+      <div class="gridwrap" style="max-height:340px">
+        <table class="grid" id="wspGrid">
+          <thead><tr>
+            <th style="width:96px">Day</th><th style="width:92px">Schedule</th>
+            <th style="width:70px">Section</th><th style="width:78px">Room</th>
+            <th>Expected output</th><th style="width:150px">Substitute</th>
+            <th>Activities</th><th style="width:130px">Remarks</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="wspEmpty" class="empty">Choose a date above.</div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">3</span><h2>Schedule and possible substitutes</h2></div>
+      <span class="hint">Set up once per school year: your weekly classes and who may
+        substitute for each of them.</span>
+      <div class="row" style="margin-top:10px">
+        <div><label>School year</label><input type="text" id="wspSy" placeholder="2026-2027"></div>
+        <div style="flex:0 0 auto; align-self:end">
+          <button id="wspSaveSetup" class="btn small">Save for this school year</button>
+        </div>
+        <div style="flex:1" id="wspSyState" class="hint"></div>
+      </div>
+
+      <label style="margin-top:12px">Weekly schedule</label>
+      <div class="gridwrap" style="max-height:220px">
+        <table class="grid" id="syGrid">
+          <thead><tr>
+            <th style="width:76px">Day</th><th style="width:88px">Start</th>
+            <th style="width:88px">End</th><th style="width:96px">Section</th>
+            <th style="width:44px"></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:0 0 auto"><button id="syAdd" class="btn small">Add a class</button></div>
+        <div style="flex:1" class="hint" id="syCount"></div>
+      </div>
+
+      <label style="margin-top:12px">Possible substitutes</label>
+      <div class="row">
+        <div style="flex:1"><input type="text" id="wspSubstitute"
+          placeholder="default substitute for rows you do not pick"></div>
+        <div style="flex:0 0 auto"><button id="wspLookup" class="btn small"
+          title="Open the PSHS substitute finder, then paste the names here">Find substitutes…</button></div>
+      </div>
+      <textarea id="wspSubs" rows="4" style="margin-top:8px" placeholder="Paste what the finder shows you, one block per session:
+ENG 6 • Monday @ 08:10 - 09:00
+ABPanaguiton
+AEBVega
+
+12-CD: DELA CRUZ, JUAN; SANTOS, MARIA"></textarea>
+      <span class="hint">Each class row gets a dropdown of the names for <b>its own</b> session.
+        The finder sits behind your PSHS login, so paste once and save.</span>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">4</span><h2>Defaults for the sheet</h2></div>
+      <label>Activities and resources</label>
+      <input type="text" id="wspActivities" placeholder="e.g. English 12 - Week 3 seatwork">
+      <label>Expected output</label>
+      <input type="text" id="wspExpected" placeholder="e.g. Seatwork">
+      <label>Remarks</label>
+      <input type="text" id="wspRemarks" placeholder="(for the substitute)">
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">5</span><h2>People</h2></div>
+      <label>Campus</label>
+      <input type="text" id="wspCampus" value="SOCCSKSARGEN REGION CAMPUS IN KORONADAL CITY">
+      <label>Prepared by</label>
+      <input type="text" id="wspTeacher" value="JADE F. BAMBA">
+      <label>Approved by</label>
+      <input type="text" id="wspApproved" value="ALMIE B. PANAGUITON">
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">i</span><h2>What the sheet will contain</h2></div>
+      <div id="wspPreview" class="hint">Choose a date to see that day's classes.</div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="cardhead"><span class="step">✓</span><h2>Generate</h2></div>
+      <div class="actions">
+        <button class="btn primary" id="go">Preview</button>
+        <button class="btn small" id="saveData" title="Keep what you have typed so you can
+          come back to it later">Save data</button>
+        <button class="btn" id="steps" disabled>Download the steps as PDFs (.zip)</button>
+      </div>
+      <div class="hint" id="draftState"></div>
+      <div id="out">Waiting for a source PDF.</div>
+      <ol class="steps" id="stepList"></ol>
+      <details>
+        <summary>What gets sent</summary>
+        <pre id="cfg">{}</pre>
+      </details>
+    </section>
+    <section class="card">
+      <div class="cardhead"><span class="step">🗂</span><h2 id="archiveTitle">Saved PDFs</h2></div>
+      <span class="hint" id="archiveHint">Nothing saved yet — a preview you keep lands here.</span>
+      <div class="saved" id="archiveList"></div>
+    </section>
+  </aside>
+</main>
+
+<p class="foot">Every mark is placed from a measured layout of CSC Form No. 48 and printed at
+  the form's own 8.025 pt. The blank form is never modified; a new PDF is produced each run.</p>
+</div>
+
+<div class="veil" id="veil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Preview">
+    <header>
+      <h3 id="pvTitle">Preview</h3>
+      <span class="muted" id="pvSub"></span>
+    </header>
+    <div class="pages" id="pvPages"></div>
+    <footer>
+      <span class="warn" id="pvWarn"></span>
+      <button class="btn small" id="pvDiscard">Discard</button>
+      <button class="btn" id="pvSave">Save this PDF</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLS = [
+  ['amArrival',   'A.M. in'],
+  ['amDeparture', 'A.M. out'],
+  ['pmArrival',   'P.M. in'],
+  ['pmDeparture', 'P.M. out']
+];
+const WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['January','February','March','April','May','June','July',
+                     'August','September','October','November','December'];
+
+let pdfBytes = null;
+let existing = {};       // read back from the uploaded pdf
+const times = {};
+const noteList = [];
+const blockList = [];
+
+/* ---------------------------------------------------------------- source --- */
+const drop = $('drop'), fileInput = $('file');
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hover'); };
+drop.ondragleave = () => drop.classList.remove('hover');
+drop.ondrop = e => {
+  e.preventDefault(); drop.classList.remove('hover');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+};
+fileInput.onchange = () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); };
+
+function loadFile(f) {
+  const reader = new FileReader();
+  reader.onload = () => applyPdf(new Uint8Array(reader.result), f.name, f.size);
+  reader.readAsArrayBuffer(f);
+}
+
+async function applyPdf(bytes, name, size) {
+  pdfBytes = bytes;
+  $('fileInfo').textContent = size ? `${name} — ${(size / 1024).toFixed(0)} KB` : name;
+  say('Reading the entries already on the form…');
+  existing = {};
+  try {
+    const res = await fetch('/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pdf: b64(bytes) })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      existing = data.entries || {};
+      const n = Object.keys(existing).length;
+      const when = data.months && data.months.printed;
+      if (n) {
+        say(`${n} day(s) already have entries — highlighted in yellow.` +
+            (when ? ` The form prints ${MONTH_NAMES[when[1]-1]} ${when[0]}; check the month above.` : ''),
+            'ok');
+      } else {
+        say('The form looks empty — enter the times you need.', 'ok');
+      }
+    }
+  } catch (err) {
+    say('Ready (could not read existing entries).');
+  }
+  buildGrid();
+}
+
+window.dtrLoadPdf = function (base64Pdf, fileName) {
+  const bin = atob(base64Pdf);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  applyPdf(bytes, fileName, bytes.length);
+};
+
+/* -------------------------------------------------------------- holidays --- */
+function parseHolidays() {
+  const raw = $('holidays').value.trim();
+  if (!raw) return {};
+  if (raw[0] === '{') {
+    const obj = JSON.parse(raw), out = {};
+    Object.keys(obj).forEach(k => {
+      const day = Number(String(k).trim());
+      if (!Number.isFinite(day) || day < 1 || day > 31)
+        throw new Error(`holidays: "${k}" is not a day of the month (1-31)`);
+      if (obj[k]) out[day] = String(obj[k]).trim();
+    });
+    return out;
+  }
+  const out = {};
+  raw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean).forEach(part => {
+    const m = part.match(/^(\d{1,2})\s*[:=\-–]?\s+(.+)$/);
+    if (!m) throw new Error(`holidays: cannot read "${part}" — write it like "2 Holiday"`);
+    const day = Number(m[1]);
+    if (day < 1 || day > 31)
+      throw new Error(`holidays: ${day} is not a day of the month (1-31)`);
+    out[day] = m[2].trim();
+  });
+  return out;
+}
+
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function weekdayOf(y, m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
+
+/* ------------------------------------------------------------------ grid --- */
+function buildGrid() {
+  const year = Number($('year').value), month = Number($('month').value);
+  let holidays = {};
+  try { holidays = parseHolidays(); } catch (e) { holidays = {}; }
+
+  const table = $('grid');
+  table.innerHTML = '';
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  hr.innerHTML = '<th style="width:38px">Day</th><th style="width:34px"></th>' +
+    COLS.map(c => `<th>${c[1]}</th>`).join('') + '<th>Word</th>';
+  thead.appendChild(hr);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  for (let d = 1; d <= daysInMonth(year, month); d++) {
+    const wd = weekdayOf(year, month, d);
+    const holidayWord = holidays[d];
+    const off = wd === 0 || wd === 6 || !!holidayWord;
+    const autoWord = holidayWord ? holidayWord
+                    : wd === 6 ? $('saturday').value
+                    : wd === 0 ? $('sunday').value : '';
+
+    const tr = document.createElement('tr');
+    if (off) tr.className = 'off';
+    tr.innerHTML = `<td class="day">${d}</td><td class="wk">${WK[wd]}</td>`;
+
+    COLS.forEach(([col]) => {
+      const td = document.createElement('td');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = '–';
+      const already = existing[d] && existing[d][col];
+      input.value = (times[d] && times[d][col]) || '';
+      if (already) {
+        // already printed on the sheet: read-only, and nothing is queued for it
+        input.value = '';
+        input.placeholder = already;
+        input.readOnly = true;
+        input.tabIndex = -1;
+        input.setAttribute('aria-readonly', 'true');
+        input.title = `Already on the form: ${already} — this field is kept as it is.`;
+        td.classList.add('has');
+        td.title = input.title;
+        const label = COLS.find(c => c[0] === col)[1];
+        input.addEventListener('focus', () => say(
+          `Day ${d} · ${label} already has ${already} on the form — kept as it is, ` +
+          `so nothing is printed twice.`, 'ok'));
+      }
+      input.oninput = () => {
+        times[d] = times[d] || {};
+        const v = input.value.trim();
+        if (v) times[d][col] = v; else delete times[d][col];
+        if (!Object.keys(times[d]).length) delete times[d];
+      };
+      td.appendChild(input);
+      tr.appendChild(td);
+    });
+
+    const last = document.createElement('td');
+    last.className = 'auto';
+    last.textContent = autoWord;
+    tr.appendChild(last);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+}
+
+$('fillBreak').onclick = () => {
+  const year = Number($('year').value), month = Number($('month').value);
+  let holidays = {};
+  try { holidays = parseHolidays(); } catch (e) { holidays = {}; }
+  const out = $('breakOut').value.trim();
+  const back = $('breakIn').value.trim();
+  const skip = new Set(readDays('skipDays'));
+  let wrote = 0, kept = 0;
+  for (let d = 1; d <= daysInMonth(year, month); d++) {
+    const wd = weekdayOf(year, month, d);
+    if (wd === 0 || wd === 6 || holidays[d] || skip.has(d)) continue;
+    const has = existing[d] || {};
+    times[d] = times[d] || {};
+    if (out && has.amDeparture) kept++;
+    else if (out) { times[d].amDeparture = out; wrote++; }
+    if (back && has.pmArrival) kept++;
+    else if (back) { times[d].pmArrival = back; wrote++; }
+    if (!Object.keys(times[d]).length) delete times[d];
+  }
+  buildGrid();
+  say(`Break added to ${wrote} cell(s).` +
+      (kept ? ` ${kept} cell(s) already had an entry and were left as they are.` : ''),
+      'ok');
+};
+
+$('clearTimes').onclick = () => {
+  Object.keys(times).forEach(k => delete times[k]);
+  buildGrid();
+  say('Times cleared.');
+};
+
+['year', 'month', 'saturday', 'sunday', 'holidays', 'skipDays'].forEach(id => {
+  $(id).onchange = buildGrid;
+});
+
+/* ----------------------------------------------------------------- notes --- */
+function addNoteRow(day, text, italic, area) {
+  noteList.push({ day: day || '', text: text || '', italic: !!italic,
+                  area: area === 'late' ? 'late' : 'amArrival' });
+  renderNotes();
+}
+
+function renderNotes() {
+  const box = $('notes');
+  box.innerHTML = '';
+  if (!noteList.length) {
+    box.innerHTML = '<div class="empty">No notes.</div>';
+    return;
+  }
+  noteList.forEach((note, i) => {
+    const row = document.createElement('div');
+    row.className = 'entryrow';
+
+    const day = document.createElement('input');
+    day.type = 'number'; day.min = 1; day.max = 31; day.value = note.day;
+    day.title = 'day';
+    day.oninput = () => { noteList[i].day = day.value; };
+
+    const text = document.createElement('textarea');
+    text.rows = 2; text.value = note.text;
+    text.placeholder = 'e.g. On Sick Leave';
+    text.oninput = () => { noteList[i].text = text.value; };
+
+    const area = document.createElement('select');
+    [['amArrival', 'A.M. Arrival cell'], ['late', 'Late / Undertime']].forEach(([v, l]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = l;
+      if (note.area === v) o.selected = true;
+      area.appendChild(o);
+    });
+    area.onchange = () => { noteList[i].area = area.value; };
+
+    const ital = document.createElement('label');
+    ital.className = 'check';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = note.italic;
+    cb.onchange = () => { noteList[i].italic = cb.checked; };
+    ital.appendChild(cb);
+    ital.appendChild(document.createTextNode('italic'));
+
+    const del = document.createElement('button');
+    del.className = 'kill'; del.textContent = '×'; del.title = 'remove';
+    del.onclick = () => { noteList.splice(i, 1); renderNotes(); };
+
+    row.append(day, text, area, ital, del);
+    box.appendChild(row);
+  });
+}
+
+$('addNote').onclick = () => addNoteRow('', '', false, 'amArrival');
+
+/* ---------------------------------------------------------------- blocks --- */
+function addBlockRow(from, to, text, italic, area) {
+  blockList.push({ from: from || '', to: to || '', text: text || '',
+                   italic: !!italic, area: area || 'late' });
+  renderBlocks();
+}
+
+function renderBlocks() {
+  const box = $('blocks');
+  box.innerHTML = '';
+  if (!blockList.length) {
+    box.innerHTML = '<div class="empty">No merged blocks.</div>';
+    return;
+  }
+  blockList.forEach((blk, i) => {
+    const row = document.createElement('div');
+    row.className = 'entryrow';
+
+    const from = document.createElement('input');
+    from.type = 'number'; from.min = 1; from.max = 31; from.value = blk.from;
+    from.title = 'first day';
+    from.oninput = () => { blockList[i].from = from.value; };
+
+    const dash = document.createElement('span');
+    dash.className = 'dash';
+    dash.textContent = '–';
+
+    const to = document.createElement('input');
+    to.type = 'number'; to.min = 1; to.max = 31; to.value = blk.to;
+    to.title = 'last day';
+    to.oninput = () => { blockList[i].to = to.value; };
+
+    const area = document.createElement('select');
+    [['late', 'Late / Undertime'], ['times', 'Time columns']].forEach(([v, l]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = l;
+      if ((blk.area || 'late') === v) o.selected = true;
+      area.appendChild(o);
+    });
+    area.onchange = () => { blockList[i].area = area.value; };
+
+    const text = document.createElement('textarea');
+    text.rows = 2; text.value = blk.text;
+    text.placeholder = 'e.g. Official Business (S.O. # 2025-12-13)';
+    text.oninput = () => { blockList[i].text = text.value; };
+
+    const ital = document.createElement('label');
+    ital.className = 'check';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = blk.italic;
+    cb.onchange = () => { blockList[i].italic = cb.checked; };
+    ital.appendChild(cb);
+    ital.appendChild(document.createTextNode('italic'));
+
+    const del = document.createElement('button');
+    del.className = 'kill'; del.textContent = '×'; del.title = 'remove';
+    del.onclick = () => { blockList.splice(i, 1); renderBlocks(); };
+
+    row.append(from, dash, to, area, text, ital, del);
+    box.appendChild(row);
+  });
+}
+
+$('addBlock').onclick = () => addBlockRow('', '', '', false);
+
+/* ---------------------------------------------------------------- helpers --- */
+function readDays(id) {
+  return $(id).value.split(',').map(s => Number(s.trim()))
+    .filter(n => Number.isFinite(n) && n > 0);
+}
+
+function buildConfig() {
+  const manual = {};
+  Object.keys(times).forEach(day => {
+    if (Object.keys(times[day]).length) manual[day] = Object.assign({}, times[day]);
+  });
+  const notes = {};
+  noteList.forEach(n => {
+    const day = Number(n.day);
+    if (!day || !n.text.trim()) return;
+    const spec = { text: n.text.trim() };
+    if (n.italic) spec.italic = true;
+    if (n.area === 'late') { spec.area = 'late'; spec.patch = 'row'; }
+    notes[day] = spec;
+  });
+  return {
+    year: Number($('year').value),
+    month: Number($('month').value),
+    period: $('period').value.trim() ? { text: $('period').value.trim() } : null,
+    people: { employee: $('employee').value.trim(), inCharge: $('inCharge').value.trim() },
+    replaceNamesInTemplate: $('replaceNames').checked,
+    saturdaysLine: { enabled: true, text: $('saturdaysAs').value },
+    weekendLabels: { enabled: true, saturday: $('saturday').value, sunday: $('sunday').value },
+    holidays: parseHolidays(),
+    break: null,
+    manual: manual,
+    notes: notes,
+    blocks: blockList
+      .map(b => {
+        const from = Number(b.from);
+        const to = Number(b.to) || from;
+        return { from: from, to: Math.max(from, to), text: b.text.trim(),
+                 italic: !!b.italic, area: b.area || 'late' };
+      })
+      .filter(b => b.from > 0 && b.text),
+    skipDays: readDays('skipDays')
+  };
+}
+
+function b64(bytes) {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(s);
+}
+
+function b64ToBlob(b) {
+  const bin = atob(b), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: 'application/pdf' });
+}
+
+function deliverFile(bytes, filename, mime) {
+  const bridge = window.webkit && window.webkit.messageHandlers &&
+                 window.webkit.messageHandlers.saveFile;
+  if (bridge) {
+    let s = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    bridge.postMessage({ name: filename, data: btoa(s) });
+    return 'save';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return 'download';
+}
+
+function say(message, kind) {
+  const out = $('out');
+  out.textContent = message;
+  out.className = kind || '';
+}
+
+/* ---------------------------------------------------------------- actions --- */
+$('go').onclick = async () => {
+  try {
+    $('go').disabled = true;
+    const cfg = DOC === 'wsp' ? wspConfig() : buildConfig();
+    if (DOC === 'wsp' && !(cfg.from || (cfg.dates || []).length)) {
+      say('Pick at least one date.', 'bad');
+      return;
+    }
+    if (DOC !== 'wsp' && !pdfBytes) {
+      say('Choose a source PDF first.', 'bad');
+      return;
+    }
+    $('cfg').textContent = JSON.stringify(cfg, null, 2);
+    $('steps').disabled = true;
+    say('Rendering a preview — nothing is saved until you keep it.');
+    await openPreview(cfg, docTitle(cfg));
+  } catch (err) {
+    say('Error: ' + err.message, 'bad');
+  } finally {
+    $('go').disabled = false;
+  }
+};
+
+$('steps').onclick = async () => {
+  if (!pdfBytes) { say('Choose a source PDF first.'); return; }
+  $('steps').disabled = true;
+  say('Building the step files…');
+  try {
+    const res = await fetch('/steps', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pdf: b64(pdfBytes), config: buildConfig() })
+    });
+    if (!res.ok) throw new Error((await res.json()).error || 'failed');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = 'dtr-steps.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say('Downloaded dtr-steps.zip — open 00-blank.pdf, then 01…09 in order.', 'ok');
+  } catch (err) {
+    say('Error: ' + err.message, 'bad');
+  } finally {
+    $('steps').disabled = false;
+  }
+};
+
+/* ------------------------------------------------------------ school year --- */
+const SY_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+let syRows = [];
+
+function renderSy() {
+  const body = $('syGrid').querySelector('tbody');
+  body.innerHTML = '';
+  syRows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    const mk = (key, type, width) => {
+      const td = document.createElement('td');
+      const input = document.createElement('input');
+      if (type === 'select') {
+        const sel = document.createElement('select');
+        SY_DAYS.forEach(d => {
+          const o = document.createElement('option');
+          o.value = d; o.textContent = d;
+          if (row.day === d) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = () => { syRows[i].day = sel.value; };
+        td.appendChild(sel);
+      } else {
+        input.type = type === 'time' ? 'time' : 'text';
+        input.value = row[key] || '';
+        input.placeholder = key === 'section' ? '12-AB' : type === 'time' ? '--:--' : '';
+        input.style.fontFamily = 'system-ui';
+        input.oninput = () => { syRows[i][key] = input.value; };
+        td.appendChild(input);
+      }
+      tr.appendChild(td);
+    };
+    mk('day', 'select');
+    mk('start', 'time');
+    mk('end', 'time');
+    mk('section', 'text');
+    const delTd = document.createElement('td');
+    const del = document.createElement('button');
+    del.className = 'btn small ghost';
+    del.textContent = '✕';
+    del.title = 'Remove this class';
+    del.onclick = () => { syRows.splice(i, 1); renderSy(); };
+    delTd.appendChild(del);
+    tr.appendChild(delTd);
+    body.appendChild(tr);
+  });
+  const byDay = SY_DAYS.map(d => `${d} ${syRows.filter(r => r.day === d).length}`);
+  $('syCount').textContent = syRows.length
+    ? `${syRows.length} class(es) · ${byDay.join(' · ')}`
+    : 'No classes yet — add them, or leave empty to keep the built-in timetable.';
+}
+
+async function loadSetup() {
+  try {
+    const res = await fetch('/setup?sy=' + encodeURIComponent($('wspSy').value.trim()));
+    const data = await res.json();
+    if (!$('wspSy').value.trim()) $('wspSy').value = data.sy;
+    syRows = (data.schedule || []).map(r => Object.assign({}, r));
+    renderSy();
+    if (data.savedAt) {
+      $('wspSyState').textContent = `Saved ${new Date(data.savedAt).toLocaleString()}`;
+    }
+    if (data.substitutes && !$('wspSubs').value.trim()) $('wspSubs').value = data.substitutes;
+    if (data.substitutes) SAVED = parseSubs();
+  } catch (e) { renderSy(); }
+}
+
+async function saveSetup() {
+  const sy = $('wspSy').value.trim();
+  try {
+    const res = await fetch('/setup', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sy, schedule: syRows, substitutes: $('wspSubs').value })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not save');
+    $('wspSyState').textContent =
+      `Saved ${new Date(data.savedAt).toLocaleString()} · ${sy || data.sy}`;
+    say('Schedule and substitutes saved for ' + (sy || data.sy) + '.', 'ok');
+    await loadWspRows();
+  } catch (err) {
+    say('Could not save the setup: ' + err.message, 'bad');
+  }
+}
+
+$('syAdd').onclick = () => {
+  syRows.push({ day: 'Mon', start: '08:00', end: '09:00', section: '' });
+  renderSy();
+};
+$('wspSaveSetup').onclick = saveSetup;
+$('wspSy').onchange = loadSetup;
+
+/* ----------------------------------------------------------------- draft --- */
+function dtrSnapshot() {
+  return {
+    year: Number($('year').value),
+    month: Number($('month').value),
+    period: $('period').value.trim() ? { text: $('period').value.trim() } : null,
+    people: { employee: $('employee').value.trim(),
+              inCharge: $('inCharge').value.trim() },
+    replaceNamesInTemplate: $('replaceNames').checked,
+    saturdaysLine: { enabled: true, text: $('saturdaysAs').value },
+    weekendLabels: { enabled: true, saturday: $('saturday').value,
+                     sunday: $('sunday').value },
+    holidays: parseHolidays(),
+    break: null,
+    manual: JSON.parse(JSON.stringify(times)),
+    notes: noteList.map(n => Object.assign({}, n)),
+    blocks: blockList.map(b => Object.assign({}, b)),
+    skipDays: readDays('skipDays')
+  };
+}
+
+function applyDtr(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  if (cfg.year) $('year').value = cfg.year;
+  if (cfg.month) $('month').value = cfg.month;
+  $('period').value = (cfg.period && cfg.period.text) || '';
+  const p = cfg.people || {};
+  $('employee').value = p.employee || '';
+  $('inCharge').value = p.inCharge || '';
+  $('replaceNames').checked = !!cfg.replaceNamesInTemplate;
+  $('saturdaysAs').value = (cfg.saturdaysLine && cfg.saturdaysLine.text) || '';
+  const w = cfg.weekendLabels || {};
+  if (w.saturday) $('saturday').value = w.saturday;
+  if (w.sunday) $('sunday').value = w.sunday;
+  $('holidays').value = Object.entries(cfg.holidays || {})
+    .map(([day, word]) => `${day} ${word}`).join(', ');
+  $('skipDays').value = (cfg.skipDays || []).join(', ');
+
+  Object.keys(times).forEach(k => delete times[k]);
+  Object.entries(cfg.manual || {}).forEach(([day, spec]) => {
+    times[day] = Object.assign({}, spec);
+  });
+  noteList.length = 0;
+  (cfg.notes || []).forEach(n => noteList.push(Object.assign({}, n)));
+  blockList.length = 0;
+  (cfg.blocks || []).forEach(b => blockList.push(Object.assign({}, b)));
+
+  buildGrid();
+  renderNotes();
+  renderBlocks();
+}
+
+function wspSnapshot() { return wspConfig(); }
+
+function applyWsp(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  const first = cfg.from || (cfg.dates || [])[0] || '';
+  const last = cfg.to || cfg.from || (cfg.dates || []).slice(-1)[0] || first;
+  if (first) $('wspDate1').value = first;
+  if (last) $('wspDate2').value = last;
+  const map = { reason: 'wspReason', substitute: 'wspSubstitute',
+                activities: 'wspActivities', expectedOutput: 'wspExpected',
+                remarks: 'wspRemarks', campus: 'wspCampus', teacher: 'wspTeacher',
+                approvedBy: 'wspApproved' };
+  Object.entries(map).forEach(([key, id]) => {
+    if (cfg[key] !== undefined && cfg[key] !== null) $(id).value = cfg[key];
+  });
+  if (Array.isArray(cfg.rows) && cfg.rows.length) {
+    wspRows = cfg.rows.map(r => Object.assign({}, r));
+    renderWspRows();
+  }
+}
+
+async function saveDraft() {
+  const cfg = DOC === 'wsp' ? wspConfig() : dtrSnapshot();
+  try {
+    const res = await fetch('/draft', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ doc: DOC, config: cfg })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not save');
+    const when = new Date(data.savedAt);
+    $('draftState').textContent =
+      `Draft saved ${when.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`;
+    say('Saved. Reopen the app and this fill-up comes back.', 'ok');
+  } catch (err) {
+    say('Could not save the draft: ' + err.message, 'bad');
+  }
+}
+
+async function loadDraft() {
+  try {
+    const res = await fetch('/draft?doc=' + DOC);
+    const data = await res.json();
+    const cfg = data.draft && data.draft.config;
+    if (!cfg || !Object.keys(cfg).length) return;
+    if (DOC === 'wsp') {
+      applyWsp(cfg);
+      const when = new Date(data.draft.savedAt);
+      $('draftState').textContent =
+        `Restored draft from ${when.toLocaleString()}`;
+    } else {
+      applyDtr(cfg);
+      const when = new Date(data.draft.savedAt);
+      $('draftState').textContent =
+        `Restored draft from ${when.toLocaleString()}`;
+    }
+    say('Picked up where you left off.', 'ok');
+  } catch (e) { /* nothing saved yet */ }
+}
+
+$('saveData').onclick = saveDraft;
+
+/* --------------------------------------------------------------- preview --- */
+let PENDING = null;          // { token, name }
+
+function docTitle(cfg) {
+  const pad = n => String(n).padStart(2, '0');
+  if (cfg.doc === 'wsp') {
+    const first = cfg.from || (cfg.dates || [])[0] || '';
+    const last = cfg.to || cfg.from || first;
+    const a = first.replace(/-/g, '_');
+    const b = last.replace(/-/g, '_');
+    if (!a) return 'WSP';
+    return a === b ? `WSP_${a}` : `WSP_${a}_to_${b}`;
+  }
+  return `DTR_${cfg.year || ''}_${pad(cfg.month || 1)}`;
+}
+
+async function openPreview(cfg, buildName) {
+  const name = buildName || docTitle(cfg);
+  $('veil').hidden = false;
+  $('pvTitle').textContent = name;
+  $('pvSub').textContent = 'building…';
+  $('pvPages').innerHTML = '<div style="padding:40px;text-align:center;color:#5b6474">' +
+                           'Rendering the pages…</div>';
+  $('pvWarn').textContent = '';
+  $('pvSave').disabled = true;
+  try {
+    const body = { config: cfg, name };
+    if (pdfBytes && cfg.doc !== 'wsp') body.pdf = b64(pdfBytes);
+    const res = await fetch('/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not build the preview');
+    PENDING = { token: data.token, name };
+    $('pvSub').textContent = `${countPages(data.pages)} page(s) · not saved yet`;
+    $('pvPages').innerHTML = (data.pages && data.pages.length)
+      ? data.pages.map(src => `<img src="${src}" alt="preview page">`).join('')
+      : `<iframe src="${data.pdf}" title="preview" style="width:100%;height:70vh;border:0;
+           background:#fff;border-radius:6px"></iframe>`;
+    $('pvWarn').textContent = (data.warnings || []).join(' · ');
+    $('pvSave').disabled = false;
+    $('go').disabled = false;
+  } catch (err) {
+    $('pvPages').innerHTML = '';
+    $('pvSub').textContent = 'failed';
+    $('pvWarn').textContent = err.message;
+    $('go').disabled = false;
+  }
+}
+
+function countPages(pages) { return (pages || []).length; }
+
+async function closePreview(save) {
+  if (!PENDING) { $('veil').hidden = true; return; }
+  const { token, name } = PENDING;
+  PENDING = null;
+  $('veil').hidden = true;
+  try {
+    if (save) {
+      const res = await fetch('/commit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, name, doc: DOC })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'could not save');
+      say(`Saved “${data.entry.name}”.`, 'ok');
+      loadArchive();
+    } else {
+      await fetch('/discard', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+      say('Discarded — nothing was written.');
+    }
+  } catch (err) {
+    say('Error: ' + err.message, 'bad');
+  }
+}
+
+$('pvSave').onclick = () => closePreview(true);
+$('pvDiscard').onclick = () => closePreview(false);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('veil').hidden) closePreview(false);
+});
+
+/* --------------------------------------------------------------- archive --- */
+function human(size) {
+  return size > 1048576 ? (size / 1048576).toFixed(1) + ' MB'
+                        : Math.max(1, Math.round(size / 1024)) + ' KB';
+}
+
+const MODULE_NAME = { dtr: 'Daily Time Record', wsp: 'Substitution Plan' };
+
+async function loadArchive() {
+  try {
+    const res = await fetch('/archive?doc=' + encodeURIComponent(DOC));
+    const data = await res.json();
+    const list = $('archiveList');
+    list.innerHTML = '';
+    const items = data.items || [];
+    const label = MODULE_NAME[DOC] || 'document';
+    $('archiveTitle').textContent = 'Saved ' + label + 's';
+    $('archiveHint').textContent = items.length
+      ? `${items.length} ${label}(s) · ${data.folder.replace(/^.*\/Library/, '~/Library')}`
+      : `No saved ${label} yet — a preview you keep lands here.`;
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      const when = new Date(item.created);
+      row.innerHTML = `
+        <div class="grow">
+          <div class="nm">${item.name}</div>
+          <div class="meta">${when.toLocaleString()} · ${human(item.size)}</div>
+        </div>`;
+      const open = document.createElement('button');
+      open.className = 'btn small';
+      open.textContent = 'Open';
+      open.onclick = () => {
+        const bridge = window.webkit && window.webkit.messageHandlers &&
+                       window.webkit.messageHandlers.openURL;
+        if (bridge && item.path) bridge.postMessage({ path: item.path });
+        else window.open(item.url, '_blank');
+      };
+      const nm = row.querySelector('.nm');
+      if (nm) {
+        nm.style.cursor = 'pointer';
+        nm.title = item.path || item.url;
+        nm.onclick = open.onclick;
+      }
+      const del = document.createElement('button');
+      del.className = 'btn small ghost';
+      del.textContent = 'Delete';
+      del.onclick = async () => {
+        // two-step instead of confirm(), which a web view can swallow silently
+        if (del.dataset.armed !== '1') {
+          del.dataset.armed = '1';
+          del.textContent = 'Confirm?';
+          del.style.borderColor = '#e0b4b4';
+          del.style.color = '#a33';
+          setTimeout(() => {
+            if (del.dataset.armed === '1') {
+              del.dataset.armed = '';
+              del.textContent = 'Delete';
+              del.style.borderColor = '';
+              del.style.color = '';
+            }
+          }, 5000);
+          return;
+        }
+        del.dataset.armed = '';
+        del.textContent = 'Delete';
+        del.disabled = true;
+        const r = await fetch('/archive/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: item.id, doc: DOC })
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          say('Could not delete: ' + (d.error || ''), 'bad');
+          del.disabled = false;
+          return;
+        }
+        say(`Deleted “${item.name}”.`);
+        loadArchive();
+      };
+      row.appendChild(open);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  } catch (e) { /* engine not ready yet */ }
+}
+
+/* ------------------------------------------------------------- documents --- */
+let DOC = 'dtr';
+
+document.querySelectorAll('.docswitch button').forEach(btn => {
+  btn.onclick = () => {
+    DOC = btn.dataset.doc;
+    document.querySelectorAll('.docswitch button').forEach(b =>
+      b.classList.toggle('on', b === btn));
+    $('dtrPanel').hidden = DOC !== 'dtr';
+    $('wspPanel').hidden = DOC !== 'wsp';
+    $('go').textContent = 'Preview';
+    $('steps').disabled = true;
+    say(DOC === 'wsp'
+      ? 'Pick the day(s) you are away, then fill the plan.'
+      : (pdfBytes ? 'Ready.' : 'Waiting for a source PDF.'));
+    if (DOC === 'wsp') {
+      previewWsp();
+      loadSetup().then(() => loadSavedSubs()).then(() => loadWspRows());
+  loadArchive();
+  loadDraft();
+    }
+  };
+});
+
+function wspConfig() {
+  const from = $('wspDate1').value;
+  const to = $('wspDate2').value || from;
+  const dates = from ? [from, to] : [];
+  const rows = wspRows.map(r => Object.assign({}, r, {
+    reason: $('wspReason').value.trim() || r.reason,
+    substitute: r.substitute || $('wspSubstitute').value.trim(),
+    activities: r.activities || $('wspActivities').value.trim(),
+    expected: r.expected || $('wspExpected').value.trim(),
+    remarks: r.remarks || $('wspRemarks').value.trim(),
+  }));
+  return {
+    rows: rows.length ? rows : null,
+    doc: 'wsp',
+    from: from,
+    to: to,
+    dates: dates,
+    reason: $('wspReason').value.trim(),
+    substitute: $('wspSubstitute').value.trim(),
+    activities: $('wspActivities').value.trim(),
+    expectedOutput: $('wspExpected').value.trim(),
+    remarks: $('wspRemarks').value.trim(),
+    sy: $('wspSy').value.trim(),
+    campus: $('wspCampus').value.trim(),
+    teacher: $('wspTeacher').value.trim(),
+    approvedBy: $('wspApproved').value.trim(),
+    dateFormat: '%b %-d, %Y'
+  };
+}
+
+const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let wspRows = [];
+let SAVED = { bySession: {}, bySection: {}, general: [] };
+
+const SUBS_JUNK = /(available substitutes|^[×x]$|^[A-Za-z]{1,2}$)/i;
+const SESSION_RE = /^.*?•\s*([A-Za-z]+day)\s*@\s*(\d{1,2}:\d{2})\s*-\s*\d{1,2}:\d{2}/;
+const SESSION_DAY = { sunday:'Sun', monday:'Mon', tuesday:'Tue', wednesday:'Wed',
+                      thursday:'Thu', friday:'Fri', saturday:'Sat' };
+function prettyName(raw) {
+  const m = String(raw).trim().match(/^([A-Z]{1,4})([A-Z][a-z].*)$/);
+  if (!m || raw.includes(' ')) return String(raw).trim();
+  return `${m[2].toUpperCase()}, ${m[1].split('').join('.')}.`;
+}
+
+function parseSubs() {
+  const raw = $('wspSubs').value || '';
+  const bySection = {};
+  const bySession = {};
+  const general = [];
+  let current = null;
+  raw.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    const sm = line.match(SESSION_RE);
+    if (sm) {
+      const [hh, mm] = sm[2].split(':');
+      const hour = Number(hh);
+      const clock = (hour >= 1 && hour <= 6)
+        ? `${String(hour + 12).padStart(2, '0')}:${mm}` : sm[2];
+      current = `${SESSION_DAY[sm[1].toLowerCase()] || sm[1].slice(0,3)} ${clock}`;
+      bySession[current] = bySession[current] || [];
+      return;
+    }
+    if (SUBS_JUNK.test(line)) return;
+    const m = line.match(/^(\d{2}-[A-Z]{2})\s*[:\-–]\s*(.+)$/i);
+    const names = (m ? m[2] : line).split(/[;|]|\t{2,}/)
+      .map(n => n.trim()).filter(Boolean)
+      .filter(n => n.length > 2 && !/^\d{2}-[a-z]{2}$/i.test(n))
+      .map(prettyName);
+    if (!names.length) return;
+    if (m) {
+      const key = m[1].toUpperCase();
+      bySection[key] = bySection[key] || [];
+      names.forEach(n => { if (!bySection[key].includes(n)) bySection[key].push(n); });
+    } else if (current) {
+      names.forEach(n => { if (!bySession[current].includes(n)) bySession[current].push(n); });
+    } else {
+      names.forEach(n => { if (!general.includes(n)) general.push(n); });
+    }
+  });
+  return { bySection, bySession, general };
+}
+
+function subsFor(row) {
+  const parsed = parseSubs();
+  const bySession = Object.assign({}, SAVED.bySession || {}, parsed.bySession);
+  const bySection = Object.assign({}, SAVED.bySection || {}, parsed.bySection);
+  const general = (parsed.general && parsed.general.length)
+    ? parsed.general : (SAVED.general || []);
+  const dt = row && row.date ? new Date(row.date + 'T00:00:00') : null;
+  const start = row && row.schedule ? String(row.schedule).split('-')[0] : '';
+  const key = dt ? `${WEEK[dt.getDay()].slice(0, 3)} ${start}` : '';
+  if (bySession[key] && bySession[key].length) return bySession[key];
+  const own = bySection[((row && row.section) || '').toUpperCase()] || [];
+  if (own.length) return Array.from(new Set(own.concat(general)));
+  if (general.length) return general;
+  const all = new Set();
+  Object.values(bySession).forEach(list => list.forEach(n => all.add(n)));
+  return Array.from(all);
+}
+
+async function loadSavedSubs() {
+  try {
+    const res = await fetch('/wsp/substitutes?sy=' +
+                            encodeURIComponent($('wspSy').value.trim()));
+    const data = await res.json();
+    SAVED = data.saved || { bySession: {}, bySection: {}, general: [] };
+    const sessions = Object.keys(SAVED.bySession || {}).length;
+    const names = Object.values(SAVED.bySession || {})
+      .reduce((a, b) => a + b.length, 0);
+    if (sessions) {
+      say(`${sessions} session(s) · ${names} substitute names loaded.`, 'ok');
+    }
+  } catch (e) { /* first run: nothing saved yet */ }
+}
+
+function renderWspRows() {
+  const body = $('wspGrid').querySelector('tbody');
+  body.innerHTML = '';
+  wspRows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    const dt = new Date(row.date + 'T00:00:00');
+    const day = `${dt.toLocaleDateString(undefined, {month:'short', day:'numeric'})} · ` +
+                WEEK[dt.getDay()].slice(0, 3);
+    [['day', day, false], ['schedule', row.schedule, false],
+     ['section', row.section, false], ['room', row.room, false],
+     ['expected', row.expected, true], ['substitute', row.substitute, 'select'],
+     ['activities', row.activities, true],
+     ['remarks', row.remarks, true]].forEach(([key, value, editable]) => {
+      const td = document.createElement('td');
+      if (editable === 'select') {
+        const sel = document.createElement('select');
+        sel.style.fontFamily = 'system-ui';
+        const options = subsFor(row).slice()
+          .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = options.length ? '—' : 'no names for this session yet';
+        sel.appendChild(blank);
+        if (!options.length) sel.style.color = '#8a93a3';
+        options.forEach(name => {
+          const o = document.createElement('option');
+          o.value = name; o.textContent = name;
+          if (name === row.substitute) o.selected = true;
+          sel.appendChild(o);
+        });
+        if (row.substitute && !options.includes(row.substitute)) {
+          const o = document.createElement('option');
+          o.value = row.substitute; o.textContent = row.substitute; o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.onchange = () => {
+          wspRows[i].substitute = sel.value;
+          if (!sel.value) delete wspRows[i].substitute;
+        };
+        td.appendChild(sel);
+      } else if (editable) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = value || '';
+        input.placeholder = key === 'expected' ? 'e.g. Seatwork pp. 12-15' : '';
+        input.oninput = () => { wspRows[i][key] = input.value; };
+        td.appendChild(input);
+      } else {
+        td.textContent = value;
+        td.style.fontWeight = key === 'section' ? '600' : '400';
+        td.style.textAlign = 'left';
+        td.style.paddingLeft = '6px';
+        td.style.fontSize = '12.5px';
+      }
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
+async function loadWspRows() {
+  const from = $('wspDate1').value;
+  const to = $('wspDate2').value || from;
+  const dates = from ? [from, to] : [];
+  const body = $('wspGrid').querySelector('tbody');
+  body.innerHTML = '';
+  wspRows = [];
+  if (!dates.length) {
+    $('wspEmpty').hidden = false;
+    $('wspEmpty').textContent = 'Choose a date above.';
+    return;
+  }
+  const res = await fetch('/wsp/rows', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ config: { from, to, dates, reason: $('wspReason').value,
+                                     substitute: $('wspSubstitute').value,
+                                     activities: $('wspActivities').value,
+                                     expectedOutput: $('wspExpected').value,
+                                     remarks: $('wspRemarks').value } })
+  });
+  const data = await res.json();
+  wspRows = data.rows || [];
+  if (!wspRows.length) {
+    $('wspEmpty').hidden = false;
+    $('wspEmpty').textContent = 'No classes on that day — nothing to substitute.';
+    return;
+  }
+  $('wspEmpty').hidden = true;
+  if (!$('wspCampus').value) $('wspCampus').value = data.campus || '';
+  if (!$('wspTeacher').value) $('wspTeacher').value = data.teacher || '';
+  if (!$('wspApproved').value) $('wspApproved').value = data.approvedBy || '';
+  if (data.lookupUrl) $('wspLookup').dataset.url = data.lookupUrl;
+
+  renderWspRows();
+}
+
+function previewWsp() {
+  const from = $('wspDate1').value;
+  if (!from) {
+    $('wspDays').textContent = '';
+    $('wspPreview').textContent = "Choose a date to see that day's classes.";
+    return;
+  }
+  const to = $('wspDate2').value || from;
+  const a = new Date(from + 'T00:00:00');
+  const b = new Date(Math.max(a, new Date(to + 'T00:00:00')));
+  const days = Math.round((b - a) / 86400000) + 1;
+  const fmt = d => `${WEEK[d.getDay()].slice(0,3)} ${d.toLocaleDateString(undefined, {month:'short', day:'numeric'})}`;
+  $('wspDays').textContent = days > 1 ? `${fmt(a)} → ${fmt(b)} · ${days} day(s)` : fmt(a);
+  $('wspPreview').textContent =
+    "Each day's classes are listed in time order, one row each, with the section and " +
+    "its room. Days without classes (weekends) are skipped, and the app says so.";
+}
+
+$('wspLookup').onclick = () => {
+  const url = $('wspLookup').dataset.url || '';
+  const bridge = window.webkit && window.webkit.messageHandlers &&
+                 window.webkit.messageHandlers.openURL;
+  if (bridge) bridge.postMessage({ url: url });
+  else window.open(url, '_blank');
+  say('Sign in with your PSHS account in the window that opened, pick a teacher, ' +
+      'then paste the name into the field.', 'ok');
+};
+
+['wspDate1', 'wspDate2'].forEach(id => {
+  $(id).onchange = () => { previewWsp(); loadWspRows(); };
+});
+['wspReason', 'wspSubstitute', 'wspActivities', 'wspExpected', 'wspRemarks']
+  .forEach(id => { $(id).onchange = loadWspRows; });
+
+$('wspImport').onclick = () => $('wspImportFile').click();
+
+$('wspImportFile').onchange = async () => {
+  const file = $('wspImportFile').files[0];
+  if (!file) return;
+  $('wspImportState').textContent = `Reading ${file.name}…`;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const res = await fetch('/read-plan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pdf: b64(buf) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not read that PDF');
+
+    applyWsp(data.config);
+    const how = data.source === 'stamp'
+      ? 'read straight from the file' : 'rebuilt from the printed table';
+    $('wspImportState').textContent =
+      `${data.rows} class row(s) ${how} — check them, then Preview.`;
+    say(`Imported ${data.rows} row(s) from ${file.name}.`, 'ok');
+  } catch (err) {
+    $('wspImportState').textContent = '';
+    say('Could not read that plan: ' + err.message, 'bad');
+  } finally {
+    $('wspImportFile').value = '';
+  }
+};
+
+let subsTimer = null;
+$('wspSubs').oninput = () => {
+  clearTimeout(subsTimer);
+  subsTimer = setTimeout(() => {
+    // keep whatever was chosen, but rebuild the option lists
+    const chosen = wspRows.map(r => r.substitute);
+    loadWspRows().then(() => {
+      wspRows.forEach((r, i) => { if (chosen[i]) r.substitute = chosen[i]; });
+    });
+  }, 350);
+};
+
+/* ----------------------------------------------------------------- init --- */
+(function init() {
+  const now = new Date();
+  $('year').value = now.getFullYear();
+  $('month').value = String(now.getMonth() + 1);
+  buildGrid();
+  renderNotes();
+  renderBlocks();
+  const iso = now.toISOString().slice(0, 10);
+  $('wspDate1').value = iso;
+  $('wspDate2').value = iso;
+  loadSetup().then(() => loadSavedSubs()).then(() => loadWspRows());
+  loadArchive();
+  loadDraft();
+})();
+</script>
+</body>
+</html>
