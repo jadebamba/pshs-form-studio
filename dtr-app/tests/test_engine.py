@@ -272,8 +272,14 @@ def main() -> int:
         check("the original values survive", "08:11" in text and "23:59" not in text)
 
     print("plan vs the reviewed reference PDF")
-    if os.path.exists(REFERENCE):
-        ref = set(runs(REFERENCE))
+    ref_runs = runs(REFERENCE) if os.path.exists(REFERENCE) else []
+    employee = (cfg.get("people") or {}).get("employee", "")
+    if ref_runs and employee not in " ".join(r[2] for r in ref_runs):
+        # the fixture config is anonymised; the reference still carries the real name
+        print("  skip  the reference belongs to a different name")
+        ref_runs = []
+    if ref_runs:
+        ref = set(ref_runs)
         missing = []
         for p in plan["placements"]:
             key = (round(p["x"], 1), round(p["y"], 1), p["text"])

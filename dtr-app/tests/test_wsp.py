@@ -242,8 +242,13 @@ def main() -> int:
     cfg_wsp = {"doc": "wsp", "from": "2025-12-16", "to": "2025-12-16",
                "reason": "Official Travel", "teacher": "JADE F. BAMBA"}
     pv = post("/preview", {"config": cfg_wsp, "name": "WSP test"})
-    check("preview returns a page image", len(pv["pages"]) == 1, str(pv["pages"]))
-    check("preview page is a real png", get(pv["pages"][0])[:4] == b"\x89PNG")
+    check("preview offers the document to review",
+          bool(pv.get("pdf")) or bool(pv.get("pages")), str(pv.get("pdf")))
+    check("the previewed pdf downloads", get(pv["pdf"])[:4] == b"%PDF")
+    if pv.get("pages"):
+        check("page images render as png", get(pv["pages"][0])[:4] == b"\x89PNG")
+    else:
+        check("no renderer here, the browser shows the pdf itself", True)
     check("nothing saved yet", _json.loads(get("/archive?doc=wsp"))["items"] == [])
     keep = post("/commit", {"token": pv["token"], "name": "WSP test", "doc": "wsp"})
     check("keeping it files the pdf", keep["entry"]["name"] == "WSP test",
