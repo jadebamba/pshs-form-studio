@@ -79,6 +79,17 @@
   }
   .sheet .warn { color: var(--warn); font-size: 12px; flex: 1; }
   /* ---------- archive ---------- */
+  .sub {
+    margin: 18px 0 8px; font-size: 12.5px; font-weight: 650; letter-spacing: .01em;
+    color: var(--muted); text-transform: none;
+  }
+  .choice {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    font-size: 13px; cursor: pointer;
+  }
+  .choice input { margin: 0; }
+  .choice.on { border-color: var(--accent); background: var(--accent-soft); }
   .saved { display: flex; flex-direction: column; gap: 8px; }
   .saved .item {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px;
@@ -530,8 +541,12 @@ AEBVega
 
     <section class="card">
       <div class="cardhead"><span class="step">2</span><h2>The leave</h2></div>
+      <span class="hint">These are the same numbered items as on the form. Only the ones
+        that apply to your leave type are shown.</span>
+
+      <h3 class="sub">6.A · Type of leave to be availed of</h3>
       <div class="row">
-        <div><label>Type of leave</label>
+        <div style="flex:1.3"><label>Leave type</label>
           <select id="lvType">
             <option>Vacation Leave</option>
             <option>Mandatory/Forced Leave</option>
@@ -548,37 +563,37 @@ AEBVega
             <option>Adoption Leave</option>
             <option>Others</option>
           </select></div>
-        <div><label>Detail (6.B)</label>
-          <select id="lvDetail">
-            <option value="">—</option>
-            <option>Within the Philippines</option>
-            <option>Abroad</option>
-            <option>In Hospital</option>
-            <option>Out Patient</option>
-            <option>Completion of Master's Degree</option>
-            <option>BAR/Board Examination Review</option>
-            <option>Monetization of Leave Credits</option>
-            <option>Terminal Leave</option>
-          </select></div>
-        <div><label>Specify</label>
-          <input type="text" id="lvDetailText" placeholder="Illness, place, purpose"></div>
-      </div>
-      <div class="row" id="lvOthersRow" hidden>
-        <div style="flex:1"><label>Specify the leave (Others)</label>
+        <div style="flex:1" id="lvOthersRow" hidden>
+          <label>Others — specify</label>
           <input type="text" id="lvOthers" value="Wellness Leave"></div>
       </div>
+
+      <h3 class="sub">6.B · Details of leave</h3>
+      <div class="hint" id="lv6bHint"></div>
+      <div class="row" id="lv6bChoices"></div>
+      <div class="row" id="lv6bSpecifyRow" hidden>
+        <div style="flex:1"><label id="lv6bSpecifyLabel">Specify</label>
+          <input type="text" id="lvDetailText" placeholder="Illness, place or purpose"></div>
+      </div>
+
+      <h3 class="sub">6.C · Number of working days applied for</h3>
       <div class="row">
-        <div><label>From</label><input type="date" id="lvFrom"></div>
-        <div><label>To</label><input type="date" id="lvTo"></div>
-        <div><label>Number of working days</label><input type="text" id="lvDays" inputmode="numeric"></div>
-        <div><label>Commutation</label>
-          <select id="lvCommutation">
-            <option>Not Requested</option>
-            <option>Requested</option>
-          </select></div>
+        <div><label>First day</label><input type="date" id="lvFrom"></div>
+        <div><label>Last day</label><input type="date" id="lvTo"></div>
+        <div><label>Working days</label>
+          <input type="text" id="lvDays" inputmode="numeric"></div>
+        <div><label>Inclusive dates, as printed</label>
+          <input type="text" id="lvDatesText" readonly tabindex="-1"></div>
       </div>
       <span class="hint" id="lvDatesHint"></span>
-      <div class="row" style="margin-top:10px">
+
+      <h3 class="sub">6.D · Commutation</h3>
+      <div class="row" id="lvCommutationRow"></div>
+
+      <h3 class="sub">Keep this fill-up</h3>
+      <span class="hint">Save the details to a small file and load them again next time —
+        only the dates will need changing.</span>
+      <div class="row" style="margin-top:8px">
         <div style="flex:0 0 auto"><button class="btn small" id="lvSaveFile">
           Save these details…</button></div>
         <div style="flex:0 0 auto"><button class="btn small" id="lvLoadFile">
@@ -1183,24 +1198,72 @@ const DETAILS_FOR = {
   "Others": ["Monetization of Leave Credits", "Terminal Leave"]
 };
 
+const NEEDS_SPECIFY = {
+  "Abroad": "Specify the place",
+  "In Hospital": "Specify the illness",
+  "Out Patient": "Specify the illness",
+  "Special Leave Benefits for Women": "Specify the illness"
+};
+
+let chosenDetail = '';
+
+function radioRow(container, name, options, current) {
+  container.innerHTML = '';
+  options.forEach(label => {
+    const wrap = document.createElement('label');
+    wrap.className = 'choice' + (label === current ? ' on' : '');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = label;
+    input.checked = label === current;
+    input.onchange = () => {
+      container.querySelectorAll('.choice').forEach(c => c.classList.remove('on'));
+      wrap.classList.add('on');
+      if (name === 'lvDetail') chosenDetail = label;
+      if (name === 'lvCommutation') chosenCommutation = label;
+      refreshLeaveDetails();
+    };
+    wrap.appendChild(input);
+    wrap.appendChild(document.createTextNode(label));
+    container.appendChild(wrap);
+  });
+}
+
+let chosenCommutation = 'Not Requested';
+
 function refreshLeaveDetails() {
   const type = $('lvType').value;
   const allowed = DETAILS_FOR[type] || [];
-  const select = $('lvDetail');
-  const previous = select.value;
-  select.innerHTML = '';
-  const none = document.createElement('option');
-  none.value = ''; none.textContent = allowed.length ? '—' : 'not used for this leave';
-  select.appendChild(none);
-  allowed.forEach(name => {
-    const o = document.createElement('option');
-    o.value = name; o.textContent = name;
-    if (name === previous) o.selected = true;
-    select.appendChild(o);
-  });
-  select.disabled = allowed.length === 0;
-  $('lvDetailText').disabled = allowed.length === 0;
   $('lvOthersRow').hidden = type !== 'Others';
+
+  // 6.B — only the lines that belong to this leave type
+  const box = $('lv6bChoices');
+  if (!allowed.length) {
+    box.innerHTML = '';
+    $('lv6bHint').textContent = 'Nothing to tick here for this leave type.';
+  } else {
+    const heading = {
+      "Vacation Leave": 'In case of Vacation/Special Privilege Leave:',
+      "Special Privilege Leave": 'In case of Vacation/Special Privilege Leave:',
+      "Sick Leave": 'In case of Sick Leave:',
+      "Special Leave Benefits for Women": 'In case of Special Leave Benefits for Women:',
+      "Study Leave": 'In case of Study Leave:',
+      "Others": 'Other purpose:'
+    }[type] || '';
+    $('lv6bHint').textContent = heading;
+    if (!allowed.includes(chosenDetail)) chosenDetail = allowed[0];
+    radioRow(box, 'lvDetail', allowed, chosenDetail);
+  }
+
+  // the specification box appears only where the form asks for one
+  const label = NEEDS_SPECIFY[chosenDetail];
+  $('lv6bSpecifyRow').hidden = !allowed.length || !label;
+  if (label) $('lv6bSpecifyLabel').textContent = label;
+
+  // 6.D — commutation
+  radioRow($('lvCommutationRow'), 'lvCommutation', ['Not Requested', 'Requested'],
+           chosenCommutation);
   updateLeaveHint();
 }
 
@@ -1217,16 +1280,17 @@ function updateLeaveHint() {
   $('lvDatesHint').textContent = text
     ? `Inclusive dates on the form: ${text}` : 'Pick the days of the leave.';
   if (from && !$('lvDays').value.trim()) $('lvDays').value = workingDays(from, to);
+  if ($('lvDatesText')) $('lvDatesText').value = text;
   $('lvSummary').textContent = text
     ? `${$('lvType').value} for ${text} (${$('lvDays').value || workingDays(from, to)}), ` +
-      `${$('lvCommutation').value.toLowerCase()}.`
+      `${chosenCommutation.toLowerCase()}.`
     : 'Fill the form and press Preview.';
 }
 
-['lvFrom', 'lvTo', 'lvType', 'lvDetail', 'lvCommutation', 'lvDays', 'lvOthers',
- 'lvOfficeGroup', 'lvOfficeUnit']
-  .forEach(id => { $(id).onchange = () => { refreshLeaveDetails(); updateLeaveHint(); }; });
+['lvFrom', 'lvTo', 'lvDays', 'lvOthers', 'lvOfficeGroup', 'lvOfficeUnit']
+  .forEach(id => { if ($(id)) $(id).onchange = () => { refreshLeaveDetails(); }; });
 $('lvType').onchange = refreshLeaveDetails;
+$('lvDetailText').oninput = updateLeaveHint;
 ['lvLast', 'lvFirst', 'lvMiddle', 'lvPosition', 'lvSalary', 'lvFiled']
   .forEach(id => { if ($(id)) $(id).onchange = updateLeaveHint; });
 
@@ -1274,9 +1338,10 @@ function applyLeave(cfg) {
   set('lvSalary', cfg.salary); set('lvFiled', cfg.dateOfFiling);
   set('lvDays', cfg.days); set('lvOthers', cfg.othersText || 'Wellness Leave');
   set('lvType', cfg.leaveType);
+  chosenDetail = cfg.leaveDetail || '';
+  chosenCommutation = cfg.commutation || 'Not Requested';
+  set('lvDetailText', cfg.detailText);
   refreshLeaveDetails();
-  set('lvDetail', cfg.leaveDetail); set('lvDetailText', cfg.detailText);
-  set('lvCommutation', cfg.commutation);
   set('lvFrom', cfg.from); set('lvTo', cfg.to || cfg.from);
   refreshLeaveDetails();
   updateLeaveHint();
@@ -1300,11 +1365,11 @@ function leaveConfig() {
           {month: 'long', day: 'numeric', year: 'numeric'})
       : '',
     leaveType: $('lvType').value,
-    leaveDetail: $('lvDetail').value,
+    leaveDetail: chosenDetail || '',
     detailText: $('lvDetailText').value.trim(),
     days: $('lvDays').value.trim() || workingDays(from, to),
     dates: leaveDatesText(from, to),
-    commutation: $('lvCommutation').value,
+    commutation: chosenCommutation,
     from, to
   };
 }

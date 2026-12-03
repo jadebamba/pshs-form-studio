@@ -68,6 +68,11 @@ The PSHS copy of CS Form No. 6 (Revised 2020), A4, one page. Fill in:
 * **The leave** — type (the 14 printed choices), the 6.B detail line with its specification
   (illness, place, purpose), the inclusive dates, working days, and commutation
 
+The card mirrors the form's own numbering, so it is obvious what to fill: **6.A** leave type,
+**6.B** details (only the choices that belong to that leave type, with a specification box only
+when the form asks for one), **6.C** first/last day plus the working-day count and the inclusive
+dates as they will be printed, **6.D** commutation as two choices.
+
 The 6.B details offered follow the leave type — *Within the Philippines / Abroad* for vacation,
 *In Hospital / Out Patient* for sick, the master's / BAR lines for study, monetization / terminal
 for Others — and the specification box appears only when it applies. Choosing **Others** opens a
