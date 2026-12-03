@@ -189,6 +189,16 @@ def build_plan(cfg: dict) -> dict:
     if commutation in COMMUTATION:
         ticks.append(_tick(*COMMUTATION[commutation]))
 
+    # --- two printed defects on the official form, repaired on the page -------
+    # 5.  SALARY  ->  5. SALARY   (an extra space shifted the number)
+    placements.append({"role": "fix", "page": 1, "text": "5. SALARY",
+                       "x": 417.8, "y": 666.8, "size": SIZE, "font": "regular",
+                       "patch": {"x": 415.0, "y": 664.4, "width": 52.0, "height": 9.0}})
+    # "As of" was printed without its f — the glyph is missing from that font
+    placements.append({"role": "fix", "page": 1, "text": "As of",
+                       "x": 109.0, "y": 260.4, "size": SIZE, "font": "regular",
+                       "patch": {"x": 106.0, "y": 257.8, "width": 27.0, "height": 9.6}})
+
     placements += ticks
     steps = [
         {"index": 0, "name": "applicant", "label": "Name, office, position",

@@ -62,6 +62,11 @@ def main() -> int:
     check("6.C carries only the number, as the form asks",
           any(p["text"] == "3" and abs(p["y"] - 355.0) < 0.5
               for p in leave.build_plan({"days": "3 days"})["placements"]))
+    fixes = [p for p in plan["placements"] if p.get("role") == "fix"]
+    check("the two printed slips are repaired (5. SALARY, As of)", len(fixes) == 2,
+          str([f["text"] for f in fixes]))
+    check("the repair patches what it covers",
+          all(f.get("patch") for f in fixes))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
