@@ -149,7 +149,10 @@ def build_plan(cfg: dict) -> dict:
             extra.append({"page": 1, "poly": [(px + 0.1, py + ps * dy),
                                              (px + ps * 0.52, py + ps * dy)],
                           "width": 0.55})
-    field("days", cfg.get("days", ""))
+    days = str(cfg.get("days") or "").strip()
+    days = days.replace("working days", "").replace("working day", "")
+    days = days.replace("days", "").replace("day", "").strip()
+    field("days", days)
     field("dates", cfg.get("dates", ""))
     field("signature", cfg.get("signature") or
           " ".join(p for p in (cfg.get("nameFirst", ""), cfg.get("nameMiddle", ""),

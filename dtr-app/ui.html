@@ -570,7 +570,7 @@ AEBVega
       <div class="row">
         <div><label>From</label><input type="date" id="lvFrom"></div>
         <div><label>To</label><input type="date" id="lvTo"></div>
-        <div><label>Working days</label><input type="text" id="lvDays"></div>
+        <div><label>Number of working days</label><input type="text" id="lvDays" inputmode="numeric"></div>
         <div><label>Commutation</label>
           <select id="lvCommutation">
             <option>Not Requested</option>
@@ -1171,7 +1171,7 @@ function workingDays(from, to) {
     const wd = d.getDay();
     if (wd !== 0 && wd !== 6) n += 1;
   }
-  return n ? `${n} day${n > 1 ? 's' : ''}` : "";
+  return n ? String(n) : "";
 }
 
 const DETAILS_FOR = {

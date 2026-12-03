@@ -32,7 +32,7 @@ def main() -> int:
     plan = leave.build_plan(cfg)
     texts = [p["text"] for p in plan["placements"]]
     print("fields")
-    for probe in ("BAMBA", "JADE", "F.", "Teacher III", "3 days",
+    for probe in ("BAMBA", "JADE", "F.", "Teacher III", "3",
                   "December 8-10, 2026", "Dengue", "December 4, 2026"):
         check(f"{probe!r} is placed", probe in texts)
 
@@ -55,10 +55,13 @@ def main() -> int:
           and abs(float(page.mediabox.height) - 841.9) < 1.5,
           f"{float(page.mediabox.width):.1f}x{float(page.mediabox.height):.1f}")
     text = page.extract_text()
-    for probe in ("BAMBA", "Dengue", "In Hospital", "3 days"):
+    for probe in ("BAMBA", "Dengue", "In Hospital"):
         check(f"{probe!r} printed", probe in text)
     check("no warnings for a complete form", plan2["warnings"] == [],
           str(plan2["warnings"]))
+    check("6.C carries only the number, as the form asks",
+          any(p["text"] == "3" and abs(p["y"] - 355.0) < 0.5
+              for p in leave.build_plan({"days": "3 days"})["placements"]))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
