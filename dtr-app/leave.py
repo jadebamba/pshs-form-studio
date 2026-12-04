@@ -100,7 +100,7 @@ def tick_marks() -> list[list[tuple[float, float]]]:
     return [[(-1.7, 0.1), (-0.2, -1.8), (2.0, 2.0)]]
 
 
-SHADE = 0.55          # grey of a shaded box: dark enough to read, light enough to print
+SHADE = 0.0           # solid black: the box is filled, not tinted
 BOX_W, BOX_H = 6.2, 5.6   # the printed square around the choice
 
 
