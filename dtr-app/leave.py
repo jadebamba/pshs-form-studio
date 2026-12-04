@@ -79,7 +79,7 @@ def _fit(text: str, width: float) -> float:
 
 DEFAULTS = {
     "position": "Special Science Teacher V",
-    "salary": "\u20b1 102,603.00",
+    "salary": "Php 102,603.00",
     "officeGroup": "CID",
     "officeUnit": "English Unit",
 }

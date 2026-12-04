@@ -63,8 +63,8 @@ The PSHS copy of CS Form No. 6 (Revised 2020), A4, one page. Fill in:
 
 * **Applicant** — office (CID, FAD or SSD) plus the specific unit, so it prints as
   `CID/English Unit`; last/first/middle name; **position** (default *Special Science Teacher V*);
-  **salary** (default `₱ 102,603.00` — the peso sign is drawn, since the PDF's standard fonts have
-  no ₱ glyph); date of filing
+  **salary** (default `Php 102,603.00`; a typed `₱` is still handled by drawing the bars over a P,
+  because the PDF's standard fonts carry no ₱ glyph); date of filing
 * **The leave** — type (the 14 printed choices), the 6.B detail line with its specification
   (illness, place, purpose), the inclusive dates, working days, and commutation
 
