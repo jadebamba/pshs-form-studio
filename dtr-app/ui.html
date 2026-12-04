@@ -1187,15 +1187,28 @@ function leaveDatesText(from, to) {
          `${month(b)} ${day(b)}, ${b.getFullYear()}`;
 }
 
+function skippedDays() {
+  const field = $('lvSkip');
+  return String(field ? field.value : '')
+    .split(/[,\s]+/)
+    .map(t => t.trim())
+    .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t));
+}
+
 function workingDays(from, to) {
   if (!from) return "";
   const a = new Date(from + 'T00:00:00');
   const b = new Date((to || from) + 'T00:00:00');
-  let n = 0;
+  const skip = new Set(skippedDays());
+  let n = 0, weekend = 0, holiday = 0;
   for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
     const wd = d.getDay();
-    if (wd !== 0 && wd !== 6) n += 1;
+    const iso = d.toISOString().slice(0, 10);
+    if (wd === 0 || wd === 6) { weekend += 1; continue; }
+    if (skip.has(iso)) { holiday += 1; continue; }
+    n += 1;
   }
+  window.lastCount = {n, weekend, holiday};
   return n ? String(n) : "";
 }
 
