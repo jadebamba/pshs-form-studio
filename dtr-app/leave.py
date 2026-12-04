@@ -160,7 +160,8 @@ def build_plan(cfg: dict) -> dict:
         width = spec.get("w", 120.0)
         size = _fit(text, width) if not spec.get("size") else min(spec["size"],
                                                                   dtrgen.fit_size(text, width, spec["size"]))
-        if size < 6.0:
+        intended = spec.get("size") or SIZE
+        if size < min(intended, 6.0) - 0.05:
             warnings.append(f"{key} had to be set much smaller to fit its line")
         if "cx" in spec:
             x = spec["cx"] - dtrgen.text_width(text, size) / 2
