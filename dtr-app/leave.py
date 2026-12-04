@@ -190,6 +190,11 @@ def build_plan(cfg: dict) -> dict:
             warnings.append(f'"{leave_type}" is not one of the printed leave types')
     if detail in LEAVE_DETAILS:
         ticks.append(_tick(*LEAVE_DETAILS[detail]))
+        needs = {"Abroad": "where abroad", "In Hospital": "the illness",
+                 "Out Patient": "the illness",
+                 "Special Leave Benefits for Women": "the illness"}
+        if detail in needs and not str(cfg.get("detailText") or "").strip():
+            warnings.append(f'"{detail}" is marked but {needs[detail]} is not written')
     commutation = (cfg.get("commutation") or "").strip()
     if commutation in COMMUTATION:
         ticks.append(_tick(*COMMUTATION[commutation]))

@@ -1208,6 +1208,14 @@ const NEEDS_SPECIFY = {
   "Special Leave Benefits for Women": "Specify the illness"
 };
 
+/* the wording printed on the form */
+const DETAIL_LABEL = {
+  "Abroad": "Abroad (specify where)",
+  "In Hospital": "In Hospital (specify illness)",
+  "Out Patient": "Out Patient (specify illness)",
+  "Special Leave Benefits for Women": "(specify illness)"
+};
+
 let chosenDetail = '';
 let lastType = '';
 
@@ -1219,7 +1227,7 @@ function radioRow(container, name, options, current) {
     wrap.setAttribute('role', 'checkbox');
     wrap.setAttribute('aria-checked', label === current ? 'true' : 'false');
     wrap.tabIndex = 0;
-    wrap.appendChild(document.createTextNode(label));
+    wrap.appendChild(document.createTextNode(DETAIL_LABEL[label] || label));
 
     const choose = () => {
       const wasOn = wrap.classList.contains('on');
@@ -1279,7 +1287,18 @@ function refreshLeaveDetails() {
   // the specification box appears only where the form asks for one
   const label = NEEDS_SPECIFY[chosenDetail];
   $('lv6bSpecifyRow').hidden = !allowed.length || !label;
-  if (label) $('lv6bSpecifyLabel').textContent = label;
+  if (label) {
+    $('lv6bSpecifyLabel').textContent = label;
+    const box = $('lvDetailText');
+    box.required = true;
+    box.placeholder = { "Abroad": "Country or city, e.g. Singapore",
+                        "In Hospital": "Illness, e.g. Dengue",
+                        "Out Patient": "Illness, e.g. Flu" }[chosenDetail]
+                      || 'Illness';
+    if (!box.value) setTimeout(() => box.focus(), 60);   // say where, right away
+  } else {
+    $('lvDetailText').required = false;
+  }
 
   // 6.D — commutation
   radioRow($('lvCommutationRow'), 'lvCommutation', ['Not Requested', 'Requested'],

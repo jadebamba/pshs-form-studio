@@ -69,6 +69,14 @@ def main() -> int:
           str([f["text"] for f in fixes]))
     check("the repair patches what it covers",
           all(f.get("patch") for f in fixes))
+    abroad = leave.build_plan({"leaveType": "Vacation Leave", "leaveDetail": "Abroad"})
+    check("choosing Abroad without a place is flagged",
+          any("Abroad" in w for w in abroad["warnings"]), str(abroad["warnings"]))
+    placed = leave.build_plan({"leaveType": "Vacation Leave", "leaveDetail": "Abroad",
+                               "detailText": "Singapore"})
+    check("with the place written there is no warning", placed["warnings"] == [])
+    check("the place is written on the Abroad line",
+          any(p["text"] == "Singapore" and p["y"] > 580 for p in placed["placements"]))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
