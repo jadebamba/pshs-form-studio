@@ -41,10 +41,10 @@ FIELDS = {
     "othersText":    {"x": 48.0, "y": 388.6, "w": 160.0},
     # section 7 — the people who sign, on their printed lines
     # set small and high, so the line itself stays free for a real signature
-    "recommender":         {"cx": 443.3, "y": 202.0, "w": 190.0, "size": 7.0},
-    "recommenderPosition": {"cx": 443.3, "y": 195.0, "w": 190.0, "size": 5.8},
-    "approver":            {"cx": 295.1, "y": 84.4, "w": 150.0, "size": 7.0},
-    "approverPosition":    {"cx": 295.1, "y": 77.4, "w": 150.0, "size": 5.8},
+    "recommender":         {"cx": 443.3, "y": 196.4, "w": 190.0, "size": 7.0},
+    "recommenderPosition": {"cx": 443.3, "y": 189.4, "w": 190.0, "size": 5.8},
+    "approver":            {"cx": 295.1, "y": 78.8, "w": 150.0, "size": 7.0},
+    "approverPosition":    {"cx": 295.1, "y": 71.8, "w": 150.0, "size": 5.8},
 }
 
 # --- the tick boxes, measured from the form (centre x, centre y) ------------------
