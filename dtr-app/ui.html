@@ -600,6 +600,23 @@ AEBVega
       <h3 class="sub">6.D · Commutation</h3>
       <div class="row" id="lvCommutationRow"></div>
 
+      <h3 class="sub">7 · Who signs</h3>
+      <span class="hint">7.A (leave credits) is already printed with the division's own officer.
+        These two are written above the signature lines.</span>
+      <div class="row">
+        <div style="flex:1"><label>7.B · Recommender</label>
+          <input type="text" id="lvRecommender" value="FRITZIE MAE V. ORCAJADA"></div>
+        <div style="flex:1"><label>Position</label>
+          <input type="text" id="lvRecommenderPosition"
+                 value="Chief, Curriculum & Instruction Division"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><label>7.C · Approver</label>
+          <input type="text" id="lvApprover" value="ROCHELLE T. PAPASIN, Ph.D."></div>
+        <div style="flex:1"><label>Position</label>
+          <input type="text" id="lvApproverPosition" value="Director III"></div>
+      </div>
+
       <h3 class="sub">Keep this fill-up</h3>
       <span class="hint">Save the details to a small file and load them again next time —
         only the dates will need changing.</span>
@@ -1416,6 +1433,10 @@ function applyLeave(cfg) {
   set('lvMiddle', cfg.nameMiddle); set('lvPosition', cfg.position);
   set('lvSalary', cfg.salary); set('lvFiled', cfg.dateOfFiling);
   set('lvDays', cfg.days); set('lvOthers', cfg.othersText || 'Wellness Leave');
+  set('lvRecommender', cfg.recommender);
+  set('lvRecommenderPosition', cfg.recommenderPosition);
+  set('lvApprover', cfg.approver);
+  set('lvApproverPosition', cfg.approverPosition);
   set('lvType', cfg.leaveType);
   chosenDetail = cfg.leaveDetail || '';
   chosenCommutation = cfg.commutation || 'Not Requested';
@@ -1450,6 +1471,10 @@ function leaveConfig() {
     dates: leaveDatesText(from, to),
     commutation: chosenCommutation,
     skipDays: skippedDays(),
+    recommender: $('lvRecommender').value.trim(),
+    recommenderPosition: $('lvRecommenderPosition').value.trim(),
+    approver: $('lvApprover').value.trim(),
+    approverPosition: $('lvApproverPosition').value.trim(),
     from, to
   };
 }

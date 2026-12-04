@@ -39,6 +39,11 @@ FIELDS = {
     "womenIllness":  {"x": 400.0, "y": 492.8, "w": 145.0},
     "studyPurpose":  {"x": 400.0, "y": 423.0, "w": 145.0},
     "othersText":    {"x": 48.0, "y": 388.6, "w": 160.0},
+    # section 7 — the people who sign, on their printed lines
+    "recommender":         {"cx": 443.3, "y": 198.4, "w": 190.0},
+    "recommenderPosition": {"cx": 443.3, "y": 189.9, "w": 190.0, "size": 7.0},
+    "approver":            {"cx": 295.1, "y": 81.0, "w": 150.0},
+    "approverPosition":    {"cx": 295.1, "y": 72.4, "w": 150.0, "size": 7.0},
 }
 
 # --- the tick boxes, measured from the form (centre x, centre y) ------------------
@@ -80,6 +85,10 @@ def _fit(text: str, width: float) -> float:
 DEFAULTS = {
     "position": "Special Science Teacher V",
     "salary": "Php 102,603.00",
+    "recommender": "FRITZIE MAE V. ORCAJADA",
+    "recommenderPosition": "Chief, Curriculum & Instruction Division",
+    "approver": "ROCHELLE T. PAPASIN, Ph.D.",
+    "approverPosition": "Director III",
     "officeGroup": "CID",
     "officeUnit": "English Unit",
 }
@@ -148,7 +157,8 @@ def build_plan(cfg: dict) -> dict:
             return
         spec = FIELDS[key]
         width = spec.get("w", 120.0)
-        size = _fit(text, width)
+        size = _fit(text, width) if not spec.get("size") else min(spec["size"],
+                                                                  dtrgen.fit_size(text, width, spec["size"]))
         if size < 6.0:
             warnings.append(f"{key} had to be set much smaller to fit its line")
         if "cx" in spec:
@@ -186,6 +196,11 @@ def build_plan(cfg: dict) -> dict:
     days = days.replace("days", "").replace("day", "").strip()
     field("days", days)
     field("dates", cfg.get("dates", ""))
+    field("recommender", cfg.get("recommender", DEFAULTS["recommender"]))
+    field("recommenderPosition", cfg.get("recommenderPosition",
+                                         DEFAULTS["recommenderPosition"]))
+    field("approver", cfg.get("approver", DEFAULTS["approver"]))
+    field("approverPosition", cfg.get("approverPosition", DEFAULTS["approverPosition"]))
     field("signature", cfg.get("signature") or
           " ".join(p for p in (cfg.get("nameFirst", ""), cfg.get("nameMiddle", ""),
                                cfg.get("nameLast", "")) if p))

@@ -91,6 +91,16 @@ def main() -> int:
                                 "skipDays": ["2026-12-09"]})
     check("a listed holiday is left out of the count",
           any(p["text"] == "2" and abs(p["y"] - 355.0) < 0.5 for p in skipped["placements"]))
+    sign = leave.build_plan({})
+    names = {p["text"] for p in sign["placements"]}
+    check("7.B defaults to the recommender and their position",
+          "FRITZIE MAE V. ORCAJADA" in names
+          and "Chief, Curriculum & Instruction Division" in names)
+    check("7.C defaults to the approver and their position",
+          "ROCHELLE T. PAPASIN, Ph.D." in names and "Director III" in names)
+    above = {p["y"] for p in sign["placements"]
+             if p["text"] in ("FRITZIE MAE V. ORCAJADA", "ROCHELLE T. PAPASIN, Ph.D.")}
+    check("the names sit above their signature lines", above == {198.4, 81.0}, str(above))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
