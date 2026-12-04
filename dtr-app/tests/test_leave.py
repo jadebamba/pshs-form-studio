@@ -100,7 +100,11 @@ def main() -> int:
           "ROCHELLE T. PAPASIN, Ph.D." in names and "Director III" in names)
     above = {p["y"] for p in sign["placements"]
              if p["text"] in ("FRITZIE MAE V. ORCAJADA", "ROCHELLE T. PAPASIN, Ph.D.")}
-    check("the names sit above their signature lines", above == {198.4, 81.0}, str(above))
+    check("the names sit above their signature lines", above == {202.0, 84.4}, str(above))
+    room = [p["y"] for p in sign["placements"]
+            if p["text"] in ("Chief, Curriculum & Instruction Division", "Director III")]
+    check("the designation leaves the line free to sign",
+          all(y - 187.7 > 6 or y - 70.2 > 6 for y in room), str(room))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
