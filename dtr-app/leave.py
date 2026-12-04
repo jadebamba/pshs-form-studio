@@ -182,7 +182,8 @@ def build_plan(cfg: dict) -> dict:
 
     ticks: list[dict] = []
     if leave_type in LEAVE_TYPES:
-        ticks.append(_tick(*LEAVE_TYPES[leave_type]))
+        if leave_type != "Others":        # "Others" is named on its own line instead
+            ticks.append(_tick(*LEAVE_TYPES[leave_type]))
         if leave_type == "Others":
             field("othersText", cfg.get("othersText") or "Wellness Leave")
     else:

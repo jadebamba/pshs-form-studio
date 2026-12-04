@@ -77,6 +77,13 @@ def main() -> int:
     check("with the place written there is no warning", placed["warnings"] == [])
     check("the place is written on the Abroad line",
           any(p["text"] == "Singapore" and p["y"] > 580 for p in placed["placements"]))
+    others = leave.build_plan({"leaveType": "Others", "othersText": "Wellness Leave",
+                               "commutation": "Requested"})
+    others_ticks = [r for r in others["rects"] if r.get("role") == "tick"]
+    check("Others is named on its line, its box left unshaded", len(others_ticks) == 1,
+          str(len(others_ticks)))
+    check("the Others line carries the specific leave",
+          any(p["text"] == "Wellness Leave" for p in others["placements"]))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 
