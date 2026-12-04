@@ -588,6 +588,13 @@ AEBVega
         <div><label>Inclusive dates, as printed</label>
           <input type="text" id="lvDatesText" readonly tabindex="-1"></div>
       </div>
+      <div class="row">
+        <div style="flex:1"><label>Skip these days (holidays, no-class days)</label>
+          <input type="text" id="lvSkip" placeholder="2026-12-25, 2026-12-30"></div>
+        <div style="flex:0 0 auto; align-self:flex-end">
+          <button class="btn small" id="lvRecount" title="Count again from the dates">
+            Count again</button></div>
+      </div>
       <span class="hint" id="lvDatesHint"></span>
 
       <h3 class="sub">6.D · Commutation</h3>
@@ -1312,13 +1319,30 @@ function officeText() {
   return unit ? `${group}/${unit}` : group;
 }
 
+let daysTyped = false;
+
+function recountDays() {
+  const from = $('lvFrom').value, to = $('lvTo').value || from;
+  if (!from) return;
+  const value = workingDays(from, to);
+  if (value) $('lvDays').value = value;
+  daysTyped = false;
+}
+
 function updateLeaveHint() {
   if ($('lvOfficePreview')) $('lvOfficePreview').value = officeText();
   const from = $('lvFrom').value, to = $('lvTo').value || from;
   const text = leaveDatesText(from, to);
   $('lvDatesHint').textContent = text
     ? `Inclusive dates on the form: ${text}` : 'Pick the days of the leave.';
-  if (from && !$('lvDays').value.trim()) $('lvDays').value = workingDays(from, to);
+  if (from && !daysTyped) recountDays();
+  const c = window.lastCount;
+  if (text && c) {
+    const bits = [`${c.n} working day${c.n === 1 ? '' : 's'} counted`];
+    if (c.weekend) bits.push(`${c.weekend} weekend day${c.weekend === 1 ? '' : 's'} left out`);
+    if (c.holiday) bits.push(`${c.holiday} skipped day${c.holiday === 1 ? '' : 's'} left out`);
+    $('lvDatesHint').textContent = `Inclusive dates on the form: ${text} · ` + bits.join(' · ');
+  }
   if ($('lvDatesText')) $('lvDatesText').value = text;
   $('lvSummary').textContent = text
     ? `${$('lvType').value} for ${text} (${$('lvDays').value || workingDays(from, to)}), ` +
@@ -1330,6 +1354,9 @@ function updateLeaveHint() {
   .forEach(id => { if ($(id)) $(id).onchange = () => { refreshLeaveDetails(); }; });
 $('lvType').onchange = refreshLeaveDetails;
 $('lvDetailText').oninput = updateLeaveHint;
+$('lvDays').oninput = () => { daysTyped = true; };
+$('lvSkip').oninput = () => { updateLeaveHint(); };
+$('lvRecount').onclick = () => { recountDays(); updateLeaveHint(); };
 ['lvLast', 'lvFirst', 'lvMiddle', 'lvPosition', 'lvSalary', 'lvFiled']
   .forEach(id => { if ($(id)) $(id).onchange = updateLeaveHint; });
 
@@ -1409,6 +1436,7 @@ function leaveConfig() {
     days: $('lvDays').value.trim() || workingDays(from, to),
     dates: leaveDatesText(from, to),
     commutation: chosenCommutation,
+    skipDays: skippedDays(),
     from, to
   };
 }

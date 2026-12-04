@@ -84,6 +84,13 @@ def main() -> int:
           str(len(others_ticks)))
     check("the Others line carries the specific leave",
           any(p["text"] == "Wellness Leave" for p in others["placements"]))
+    counted = leave.build_plan({"from": "2026-12-08", "to": "2026-12-14"})
+    check("the engine counts working days when none is given",
+          any(p["text"] == "5" and abs(p["y"] - 355.0) < 0.5 for p in counted["placements"]))
+    skipped = leave.build_plan({"from": "2026-12-08", "to": "2026-12-10",
+                                "skipDays": ["2026-12-09"]})
+    check("a listed holiday is left out of the count",
+          any(p["text"] == "2" and abs(p["y"] - 355.0) < 0.5 for p in skipped["placements"]))
     check("an unknown leave type is reported",
           leave.build_plan(dict(cfg, leaveType="Nope"))["warnings"] != [])
 

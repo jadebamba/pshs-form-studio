@@ -95,6 +95,31 @@ DETAILS_FOR = {
 }
 
 
+def _count_days(start, end, skip=None) -> str:
+    """Working days between two ISO dates: weekends and listed days left out."""
+    from datetime import date, timedelta
+
+    try:
+        a = date.fromisoformat(str(start))
+        b = date.fromisoformat(str(end or start))
+    except (TypeError, ValueError):
+        return ""
+    if b < a:
+        a, b = b, a
+    closed = set()
+    for item in (skip or []):
+        try:
+            closed.add(date.fromisoformat(str(item).strip()))
+        except (TypeError, ValueError):
+            continue
+    n, day = 0, a
+    while day <= b:
+        if day.weekday() < 5 and day not in closed:
+            n += 1
+        day += timedelta(days=1)
+    return str(n) if n else ""
+
+
 def tick_marks() -> list[list[tuple[float, float]]]:
     """A tick drawn inside a 6 pt box, so no font glyph is needed."""
     return [[(-1.7, 0.1), (-0.2, -1.8), (2.0, 2.0)]]
@@ -155,6 +180,8 @@ def build_plan(cfg: dict) -> dict:
                                              (px + ps * 0.52, py + ps * dy)],
                           "width": 0.55})
     days = str(cfg.get("days") or "").strip()
+    if not days:
+        days = _count_days(cfg.get("from"), cfg.get("to"), cfg.get("skipDays"))
     days = days.replace("working days", "").replace("working day", "")
     days = days.replace("days", "").replace("day", "").strip()
     field("days", days)
