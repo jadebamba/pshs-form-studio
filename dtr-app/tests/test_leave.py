@@ -64,8 +64,8 @@ def main() -> int:
     check("6.C carries only the number, as the form asks",
           any(p["text"] == "3" and abs(p["y"] - 355.0) < 0.5
               for p in leave.build_plan({"days": "3 days"})["placements"]))
-    fixes = [p for p in plan["placements"] if p.get("role") == "fix"]
-    check("the two printed slips are repaired (5. SALARY, As of)", len(fixes) == 2,
+    fixes = [p for p in plan["placements"] if p.get("role") == "fix" and p["text"]]
+    check("the printed slips are repaired (5. SALARY, As of)", len(fixes) == 2,
           str([f["text"] for f in fixes]))
     check("the repair patches what it covers",
           all(f.get("patch") for f in fixes))
@@ -96,6 +96,11 @@ def main() -> int:
     check("7.B defaults to the recommender and their position",
           "FRITZIE MAE V. ORCAJADA" in names
           and "Chief, Curriculum & Instruction Division" in names)
+    check("7.A defaults to the credits officer and their position",
+          "NELVI ROSARY D. CAJES" in names
+          and "Administrative Officer V" in names)
+    check("the printed 7.A name is covered before ours is written",
+          any(p.get("patch") and 180 < p["y"] < 195 for p in sign["placements"]))
     check("7.C defaults to the approver and their position",
           "ROCHELLE T. PAPASIN, Ph.D." in names and "Director III" in names)
     above = {p["y"] for p in sign["placements"]

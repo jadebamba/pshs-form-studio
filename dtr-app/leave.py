@@ -40,6 +40,8 @@ FIELDS = {
     "studyPurpose":  {"x": 400.0, "y": 423.0, "w": 145.0},
     "othersText":    {"x": 48.0, "y": 388.6, "w": 160.0},
     # section 7 — the people who sign, on their printed lines
+    "creditsOfficer":         {"cx": 178.3, "y": 193.3, "w": 190.0, "size": 7.0},
+    "creditsOfficerPosition": {"cx": 178.3, "y": 186.5, "w": 190.0, "size": 5.8},
     # set small and high, so the line itself stays free for a real signature
     "recommender":         {"cx": 443.3, "y": 196.4, "w": 190.0, "size": 7.0},
     "recommenderPosition": {"cx": 443.3, "y": 189.4, "w": 190.0, "size": 5.8},
@@ -86,6 +88,8 @@ def _fit(text: str, width: float) -> float:
 DEFAULTS = {
     "position": "Special Science Teacher V",
     "salary": "Php 102,603.00",
+    "creditsOfficer": "NELVI ROSARY D. CAJES",
+    "creditsOfficerPosition": "Administrative Officer V",
     "recommender": "FRITZIE MAE V. ORCAJADA",
     "recommenderPosition": "Chief, Curriculum & Instruction Division",
     "approver": "ROCHELLE T. PAPASIN, Ph.D.",
@@ -198,6 +202,14 @@ def build_plan(cfg: dict) -> dict:
     days = days.replace("days", "").replace("day", "").strip()
     field("days", days)
     field("dates", cfg.get("dates", ""))
+    # 7.A: the blank form has a name printed there — cover it and print ours
+    placements.append({"role": "fix", "page": 1, "text": "",
+                       "x": 100.0, "y": 186.6, "size": SIZE, "font": "regular",
+                       "patch": {"x": 98.0, "y": 186.2, "width": 204.0,
+                                 "height": 16.6}})
+    field("creditsOfficer", cfg.get("creditsOfficer", DEFAULTS["creditsOfficer"]))
+    field("creditsOfficerPosition",
+          cfg.get("creditsOfficerPosition", DEFAULTS["creditsOfficerPosition"]))
     field("recommender", cfg.get("recommender", DEFAULTS["recommender"]))
     field("recommenderPosition", cfg.get("recommenderPosition",
                                          DEFAULTS["recommenderPosition"]))

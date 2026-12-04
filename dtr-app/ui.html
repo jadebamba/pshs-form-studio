@@ -601,8 +601,13 @@ AEBVega
       <div class="row" id="lvCommutationRow"></div>
 
       <h3 class="sub">7 · Who signs</h3>
-      <span class="hint">7.A (leave credits) is already printed with the division's own officer.
-        These two are written above the signature lines.</span>
+      <span class="hint">The name printed on the blank form is replaced by these.</span>
+      <div class="row">
+        <div style="flex:1"><label>7.A · Leave credits</label>
+          <input type="text" id="lvCreditsOfficer" value="NELVI ROSARY D. CAJES"></div>
+        <div style="flex:1"><label>Position</label>
+          <input type="text" id="lvCreditsOfficerPosition" value="Administrative Officer V"></div>
+      </div>
       <div class="row">
         <div style="flex:1"><label>7.B · Recommender</label>
           <input type="text" id="lvRecommender" value="FRITZIE MAE V. ORCAJADA"></div>
@@ -1433,6 +1438,8 @@ function applyLeave(cfg) {
   set('lvMiddle', cfg.nameMiddle); set('lvPosition', cfg.position);
   set('lvSalary', cfg.salary); set('lvFiled', cfg.dateOfFiling);
   set('lvDays', cfg.days); set('lvOthers', cfg.othersText || 'Wellness Leave');
+  set('lvCreditsOfficer', cfg.creditsOfficer);
+  set('lvCreditsOfficerPosition', cfg.creditsOfficerPosition);
   set('lvRecommender', cfg.recommender);
   set('lvRecommenderPosition', cfg.recommenderPosition);
   set('lvApprover', cfg.approver);
@@ -1471,6 +1478,8 @@ function leaveConfig() {
     dates: leaveDatesText(from, to),
     commutation: chosenCommutation,
     skipDays: skippedDays(),
+    creditsOfficer: $('lvCreditsOfficer').value.trim(),
+    creditsOfficerPosition: $('lvCreditsOfficerPosition').value.trim(),
     recommender: $('lvRecommender').value.trim(),
     recommenderPosition: $('lvRecommenderPosition').value.trim(),
     approver: $('lvApprover').value.trim(),
