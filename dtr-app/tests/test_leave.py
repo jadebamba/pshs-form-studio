@@ -43,8 +43,8 @@ def main() -> int:
     sick = leave.LEAVE_TYPES["Sick Leave"]
     check("the sick-leave box is the one marked",
           any(abs(t["x"] - sick[0]) < 0.5 for t in ticks), str(sick))
-    check("each tick is a drawn check mark, not a letter",
-          all(len(t["poly"]) == 3 for t in ticks))
+    check("each mark is the box itself, shaded",
+          all(t.get("fill") is not None and t.get("width", 0) > 4 for t in ticks))
     check("the signature carries the full name",
           "JADE F. BAMBA" in texts, str(texts))
 

@@ -579,7 +579,16 @@ def _overlay(placements: list[dict], rects: list[dict]) -> bytes:
     rects = [r for r in rects if not r.get("late")]
 
     for r in rects:
-        if r.get("clear"):                     # white patch over the template
+        if r.get("fill"):                       # filled rectangle, any shade
+            shade = r["fill"]
+            if isinstance(shade, (int, float)):
+                rgb = (shade, shade, shade)
+            else:
+                rgb = tuple(shade)
+            ops.append(b"q\n%0.3f %0.3f %0.3f rg\n%0.2f %0.2f %0.2f %0.2f re f\nQ\n"
+                       % (rgb[0], rgb[1], rgb[2], r["x"], r["y"],
+                          r["width"], r["height"]))
+        elif r.get("clear"):                     # white patch over the template
             ops.append(b"q\n1 1 1 rg\n%0.2f %0.2f %0.2f %0.2f re f\nQ\n"
                        % (r["x"], r["y"], r["width"], r["height"]))
         elif r.get("vline"):                    # vertical rule

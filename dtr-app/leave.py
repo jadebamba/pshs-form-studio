@@ -43,34 +43,34 @@ FIELDS = {
 
 # --- the tick boxes, measured from the form (centre x, centre y) ------------------
 LEAVE_TYPES = {
-    "Vacation Leave": (46.6, 614.2),
-    "Mandatory/Forced Leave": (46.6, 598.8),
-    "Sick Leave": (46.6, 584.0),
-    "Maternity Leave": (46.6, 569.1),
-    "Paternity Leave": (46.6, 554.8),
-    "Special Privilege Leave": (46.6, 539.9),
-    "Solo Parent Leave": (46.6, 525.1),
-    "Study Leave": (46.6, 510.2),
-    "10-Day VAWC Leave": (46.6, 495.4),
-    "Rehabilitation Privilege": (46.6, 480.5),
-    "Special Leave Benefits for Women": (46.6, 465.6),
-    "Special Emergency (Calamity) Leave": (46.6, 450.8),
-    "Adoption Leave": (46.6, 435.9),
+    "Vacation Leave": (47.7, 614.2),
+    "Mandatory/Forced Leave": (47.7, 598.8),
+    "Sick Leave": (47.7, 584.0),
+    "Maternity Leave": (47.7, 569.1),
+    "Paternity Leave": (47.7, 554.8),
+    "Special Privilege Leave": (47.7, 539.9),
+    "Solo Parent Leave": (47.7, 525.1),
+    "Study Leave": (47.7, 510.2),
+    "10-Day VAWC Leave": (47.7, 495.4),
+    "Rehabilitation Privilege": (47.7, 480.5),
+    "Special Leave Benefits for Women": (47.7, 465.6),
+    "Special Emergency (Calamity) Leave": (47.7, 450.8),
+    "Adoption Leave": (47.7, 435.9),
     "Others": (43.2, 397.8),
 }
 
 LEAVE_DETAILS = {
-    "Within the Philippines": (332.4, 598.8),
-    "Abroad": (332.4, 584.0),
-    "In Hospital": (332.4, 554.8),
-    "Out Patient": (332.4, 539.9),
-    "Completion of Master's Degree": (332.4, 450.8),
-    "BAR/Board Examination Review": (332.4, 435.4),
-    "Monetization of Leave Credits": (332.4, 405.7),
-    "Terminal Leave": (332.4, 390.9),
+    "Within the Philippines": (334.0, 598.8),
+    "Abroad": (334.0, 584.0),
+    "In Hospital": (334.0, 554.8),
+    "Out Patient": (334.0, 539.9),
+    "Completion of Master's Degree": (334.0, 450.8),
+    "BAR/Board Examination Review": (334.0, 435.4),
+    "Monetization of Leave Credits": (334.0, 405.7),
+    "Terminal Leave": (334.0, 390.9),
 }
 
-COMMUTATION = {"Not Requested": (332.4, 357.2), "Requested": (332.4, 342.3)}
+COMMUTATION = {"Not Requested": (334.0, 357.2), "Requested": (334.0, 342.3)}
 
 
 def _fit(text: str, width: float) -> float:
@@ -100,10 +100,15 @@ def tick_marks() -> list[list[tuple[float, float]]]:
     return [[(-1.7, 0.1), (-0.2, -1.8), (2.0, 2.0)]]
 
 
+SHADE = 0.55          # grey of a shaded box: dark enough to read, light enough to print
+BOX_W, BOX_H = 6.2, 5.6   # the printed square around the choice
+
+
 def _tick(cx: float, cy: float) -> dict:
-    pts = [(cx + dx, cy + dy) for dx, dy in tick_marks()[0]]
-    return {"role": "tick", "page": 1, "poly": pts, "width": 0.9,
-            "x": cx, "y": cy, "height": 0}
+    """The box is shaded rather than ticked: fill the square it prints."""
+    return {"role": "tick", "page": 1, "fill": SHADE,
+            "x": cx - BOX_W / 2, "y": cy - BOX_H / 2,
+            "width": BOX_W, "height": BOX_H}
 
 
 def build_plan(cfg: dict) -> dict:
@@ -206,9 +211,10 @@ def build_plan(cfg: dict) -> dict:
         {"index": 1, "name": "leave", "label": "Leave type and details ticked",
          "count": len(ticks)},
     ]
-    polys = [p for p in placements if p.get("poly")]
-    placements = [p for p in placements if not p.get("poly")]
-    return {"placements": placements, "rects": polys + extra, "steps": steps,
+    drawn = (lambda p: p.get("poly") or p.get("fill") is not None)
+    shapes = [p for p in placements if drawn(p)]
+    placements = [p for p in placements if not drawn(p)]
+    return {"placements": placements, "rects": shapes + extra, "steps": steps,
             "sheets": [],
             "strip": [], "entries": [], "warnings": warnings}
 
