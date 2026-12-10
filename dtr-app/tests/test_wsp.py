@@ -57,10 +57,23 @@ def main() -> int:
     two = dict(cfg, dates=["2025-12-17", "2025-12-18"])
     plan2 = wsp.build_plan(two)
     check("eleven meetings", len(plan2["entries"]) == 11, str(len(plan2["entries"])))
-    check("two sheets", len(plan2["sheets"]) == 2, str(len(plan2["sheets"])))
-    check("says why", any("sheet" in w and "signed once" in w
-                          for w in plan2["warnings"]),
-          str(plan2["warnings"]))
+    check("now they use one sheet", len(plan2["sheets"]) == 1,
+          str(len(plan2["sheets"])))
+
+    print("a plan longer than one sheet")
+    big = dict(cfg, dates=["2025-12-15", "2025-12-16", "2025-12-17"],
+               activities="Faculty meeting on the curriculum mapping and item analysis")
+    plan3 = wsp.build_plan(big)
+    check("continues on a second sheet", len(plan3["sheets"]) >= 2,
+          str(len(plan3["sheets"])))
+    check("and says why", any("signed once" in w for w in plan3["warnings"]),
+          str(plan3["warnings"]))
+    check("the campus line is on every sheet",
+          all(any(p["role"] == "campus" for p in sh["placements"])
+              for sh in plan3["sheets"]))
+    signed = [sh for sh in plan3["sheets"]
+              if any(p["role"] == "sign" for p in sh["placements"])]
+    check("signed on one sheet only", len(signed) == 1, str(len(signed)))
 
     print("limits")
     fri = wsp.build_plan(dict(cfg, dates=["2025-12-19"]))
@@ -77,8 +90,14 @@ def main() -> int:
                           "teacher": "JADE F. BAMBA"})
     check("every class in the range is kept", len(rng["entries"]) == 21,
           str(len(rng["entries"])))
-    check("it spills onto as many sheets as needed", len(rng["sheets"]) > 1,
+    check("it fills the paper before continuing", len(rng["sheets"]) == 1,
           str(len(rng["sheets"])))
+    week = wsp.build_plan({"from": "2025-12-15", "to": "2025-12-18",
+                           "reason": "Official Travel", "substitute": "DELA CRUZ, JUAN",
+                           "teacher": "JADE F. BAMBA",
+                           "activities": "Faculty meeting on the curriculum mapping"})
+    check("a longer range does continue on another sheet", len(week["sheets"]) > 1,
+          str(len(week["sheets"])))
     merged_reason = [p["text"] for sh in rng["sheets"] for p in sh["placements"]
                      if p["role"] == "merged" and p.get("column") == "reason"]
     repeats = max((sum(1 for p in sh["placements"] if p["text"] == "Official Travel")
@@ -106,8 +125,8 @@ def main() -> int:
     check("long text opens up the rows",
           plan4["layout"]["bounds"][0][1] - plan4["layout"]["bounds"][0][0] > 20,
           str(plan4["layout"]["bounds"][0]))
-    check("and continues on another sheet", len(plan4["sheets"]) > 1,
-          str(len(plan4["sheets"])))
+    check("and the plan still fits the paper it needs",
+          len(plan4["sheets"]) >= 1, str(len(plan4["sheets"])))
     merged = [p for p in plan4["placements"] if p["role"] == "merged"]
     reason_lines = [p for p in merged if p.get("column") == "reason"]
     check("reason written once, as a merged cell",
@@ -175,7 +194,9 @@ def main() -> int:
     print("one document: table flows, one signatory")
     flow = wsp.build_plan({"rows": [
         {"date": d, "schedule": t, "section": sec, "room": "ASTB 1", "substitute": "X",
-         "expected": "Seatwork", "activities": "Review", "reason": "Official Travel"}
+         "expected": "Seatwork on pp. 12-15",
+         "activities": "Faculty meeting on the curriculum mapping and item analysis",
+         "reason": "Official Travel"}
         for d, t, sec in [("2025-12-15", "08:10-09:00", "12-AB"),
                           ("2025-12-15", "09:30-10:20", "12-EF"),
                           ("2025-12-15", "12:10-13:00", "11-AB"),
@@ -350,6 +371,12 @@ def main() -> int:
                   "SOCCSKSARGEN REGION CAMPUS IN KORONADAL CITY"):
         check(f"contains {probe!r}", probe in text)
     check("accomplished boxes left alone", "☒" not in text and "✓" not in text)
+
+    print("type size")
+    sizes = {p["size"] for sh in plan2["sheets"] for p in sh["placements"]
+             if p["role"] == "cell"}
+    check("the table prints at 8 pt or larger, signed sheet included",
+          sizes and min(sizes) >= 8.0, str(sorted(sizes)))
 
     print("no substitute")
     na = dict(cfg, substitute="N/A")

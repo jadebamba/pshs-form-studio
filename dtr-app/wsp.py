@@ -121,7 +121,8 @@ def fmt_date(d: date, pattern: str) -> str:
 BODY_TOP = 452.20          # the table's inner top
 BODY_BOTTOM = 378.00       # where the printed table ends
 EXT_BOTTOM = 108.00        # how far the table may run down a continuation sheet
-SIG_BOTTOM = 340.00        # the last sheet stops here, leaving the signature room
+SIG_BOTTOM = 340.00        # where the signature block sits by default
+SIGN_ROOM = 22.00          # space kept under the table for that block
 TABLE_X = (49.9, 741.8)
 ORIGINAL_RULES = [439.70, 427.20, 415.20, 402.70, 390.20]   # to be replaced
 MIN_ROW = 12.4
@@ -247,7 +248,7 @@ def _heights(texts: list[dict], size: float) -> list[float]:
 PREFERRED = 6.6
 TOL = 0.6
 FULL_AVAILABLE = BODY_TOP - EXT_BOTTOM + TOL        # a sheet that continues the table
-SIG_AVAILABLE = BODY_TOP - SIG_BOTTOM + TOL         # the sheet that must also be signed
+SIG_AVAILABLE = BODY_TOP - (EXT_BOTTOM + SIGN_ROOM) + TOL   # signed sheet: paper too
 
 
 def _fits(texts: list[dict], size: float, available: float = FULL_AVAILABLE) -> bool:
@@ -278,17 +279,23 @@ def _pack(rows: list[dict], pattern: str, warnings: list[str],
     pending = list(rows)
     while pending:
         if _fits([_row_text(r, pattern) for r in pending], CELL_SIZE, SIG_AVAILABLE):
-            sheets.append(pending)          # the rest fits above the signatures
+            sheets.append(pending)          # the rest fits, signatures included
             break
         take = _take(pending, pattern, FULL_AVAILABLE)
-        if len(take) >= len(pending):
-            take = pending[:-1]             # always leave a row for the signed sheet
         if not take:                        # one row taller than a whole sheet
             take = [pending[0]]
             warnings.append(f'{take[0].get("schedule", "")}: the text is longer '
                             f'than one row can hold — it will be shortened')
         sheets.append(take)
         pending = pending[len(take):]
+
+    # the last sheet carries the signatures: if its table reaches too near the
+    # foot of the paper, hand the last row to a new sheet instead
+    while sheets and len(sheets[-1]) > 1:
+        heights = _heights([_row_text(r, pattern) for r in sheets[-1]], CELL_SIZE)
+        if BODY_TOP - sum(heights) >= EXT_BOTTOM + SIGN_ROOM:
+            break
+        sheets.append([sheets[-1].pop()])
     if day and len(sheets) > 1:
         warnings.append(f"{day} needs {len(sheets)} sheets — its classes do not fit one")
     return sheets
@@ -412,13 +419,18 @@ def _lay_out(rows: list[dict], cfg: dict, sched: dict, pattern: str,
     for x, y, text in HEAD_LABELS:
         placements.append({"role": "head", "page": 1, "text": text, "x": x, "y": y,
                            "size": 8.6, "font": "bold"})
+    # the signature block sits right under the table, wherever the table ends
+    # keep the block in the form's own signature area when the table ends above it;
+    # only when the table runs lower does the block follow the table down
+    shift = min(0.0, table_bottom - SIG_BOTTOM) if sign_ok else 0.0
     if sign_ok:
-        for x, y, text, size in SIGN_LABELS:
+        for x, y, text, label_size in SIGN_LABELS:   # never shadow `size`
             placements.append({"role": "sign", "page": 1, "text": text, "x": x,
-                               "y": y, "size": size, "font": "regular"})
+                               "y": y + shift, "size": label_size,
+                               "font": "regular"})
         for x0, x1, y in SIGN_RULES:
-            rects.append({"page": 1, "stroke": True, "late": True, "x": x0, "y": y,
-                          "width": x1 - x0, "height": 0.7})
+            rects.append({"page": 1, "stroke": True, "late": True, "x": x0,
+                          "y": y + shift, "width": x1 - x0, "height": 0.7})
 
 
 
@@ -516,7 +528,7 @@ def _lay_out(rows: list[dict], cfg: dict, sched: dict, pattern: str,
         placements.append({
             "role": role, "page": 1, "text": name,
             "x": slot["x0"] + (width - dtrgen.text_width(name, s)) / 2,
-            "y": slot["baseline"], "size": s, "font": "regular",
+            "y": slot["baseline"] + shift, "size": s, "font": "regular",
         })
 
     return {"placements": placements, "rects": rects,
