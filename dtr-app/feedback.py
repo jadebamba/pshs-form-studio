@@ -116,7 +116,7 @@ def _date_placements(cfg: dict) -> list[dict]:
         if not text:
             continue
         size = dtrgen.fit_size(text, DATE_COL_W, 8.0)
-        out.append({"role": "date", "page": 2, "text": text,
+        out.append({"role": "date", "page": 2, "quarter": quarter, "text": text,
                     "x": COLUMNS[quarter] - dtrgen.text_width(text, size) / 2,
                     "y": DATE_ROW_Y, "size": size, "font": "plain"})
     return out
@@ -156,8 +156,15 @@ def build_overlay(cfg: dict) -> dict:
                 rects.append({"page": page, "poly": tick_poly(COLUMNS[quarter], cy),
                               "width": 1.0, "role": "mark"})
                 count += 1
-    # marks only: the name and the dates are already on the sheet that was printed
-    return {"placements": [], "rects": rects,
+    # the date for the quarter goes on with its marks; the reviewer signs off on the
+    # first quarter — later overprints must not repeat either the name or old dates
+    extras = [p for p in _date_placements(cfg)
+              if not only or p.get("quarter") == only]
+    if not only:
+        extras = _date_placements(cfg)
+    if (only in ("", "Q1")):
+        extras += _review_placement(cfg)
+    return {"placements": extras, "rects": rects,
             "warnings": [] if count else ["nothing is ticked for that quarter yet"],
             "steps": [{"index": 0, "name": "marks", "label": "Check marks to overprint",
                        "count": count}],

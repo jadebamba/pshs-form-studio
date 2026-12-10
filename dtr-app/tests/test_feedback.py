@@ -133,11 +133,17 @@ def main() -> int:
           str(op["steps"][0]["count"]))
     raw = r.pages[0]["/Contents"].get_object().get_data()
     check("no form content is reprinted", b"Quarter" not in raw and b"CAMPUS" not in raw)
-    check("the reviewer's name is not reprinted",
-          not [p for p in op["placements"] if p.get("role") == "reviewer"])
-    check("the date is not reprinted",
-          not [p for p in op["placements"] if p.get("role") == "date"])
-    check("nothing but marks is drawn", op["placements"] == [])
+    check("Quarter 1 overprints the reviewer's name",
+          any(p.get("role") == "reviewer" for p in op["placements"]))
+    check("and that quarter's date",
+          [p["text"] for p in op["placements"] if p.get("role") == "date"]
+          == ["Dec 10, 2026"], str([p["text"] for p in op["placements"]]))
+    later = feedback.build_overlay(dict(cfg, quarter="Q4", print="overlay",
+                                        reviewedBy="JADE FLORES BAMBA",
+                                        dates={"Q1": "2026-12-10", "Q4": "2027-03-15"}))
+    check("a later quarter adds its date but not the name",
+          [p["text"] for p in later["placements"]] == ["Mar 15, 2027"],
+          str([p["text"] for p in later["placements"]]))
     composed = io.BytesIO()
     from pypdf import PdfWriter
     form = PdfReader(io.BytesIO(feedback.generate(feedback.template_bytes(),
