@@ -2054,6 +2054,10 @@ function renderWspRows() {
         blank.value = '';
         blank.textContent = options.length ? '—' : 'no names for this session yet';
         sel.appendChild(blank);
+        const nA = document.createElement('option');
+        nA.value = 'N/A';
+        nA.textContent = 'N/A — no substitute';
+        sel.appendChild(nA);
         if (!options.length) sel.style.color = '#8a93a3';
         options.forEach(name => {
           const o = document.createElement('option');
@@ -2061,7 +2065,8 @@ function renderWspRows() {
           if (name === row.substitute) o.selected = true;
           sel.appendChild(o);
         });
-        if (row.substitute && !options.includes(row.substitute)) {
+        if (row.substitute === 'N/A') nA.selected = true;
+        if (row.substitute && !options.includes(row.substitute) && row.substitute !== 'N/A') {
           const o = document.createElement('option');
           o.value = row.substitute; o.textContent = row.substitute; o.selected = true;
           sel.appendChild(o);

@@ -550,9 +550,14 @@ def _support_subs() -> str:
     return os.path.join(base, "substitutes.json")
 
 
+NO_SUBSTITUTE = "N/A"
+
+
 def pretty_name(raw: str) -> str:
     """'ABPanaguiton' -> 'PANAGUITON, A.B.'; anything else is left alone."""
     raw = str(raw).strip()
+    if raw.upper() == NO_SUBSTITUTE:
+        return NO_SUBSTITUTE
     m = re.match(r"^([A-Z]{1,4})([A-Z][a-z].*)$", raw)
     if not m or " " in raw:
         return raw

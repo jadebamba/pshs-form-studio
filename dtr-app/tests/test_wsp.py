@@ -351,6 +351,14 @@ def main() -> int:
         check(f"contains {probe!r}", probe in text)
     check("accomplished boxes left alone", "☒" not in text and "✓" not in text)
 
+    print("no substitute")
+    na = dict(cfg, substitute="N/A")
+    na_plan = wsp.build_plan(na, sched)
+    na_cells = [p["text"] for p in na_plan["placements"] if p.get("text") == "N/A"]
+    check("N/A is printed in the substitute cell", bool(na_cells), str(na_cells[:3]))
+    check("N/A is not treated as an unknown name",
+          not any("N/A" in w for w in na_plan["warnings"]), str(na_plan["warnings"]))
+
     print()
     if failures:
         print(f"{len(failures)} check(s) failed")
