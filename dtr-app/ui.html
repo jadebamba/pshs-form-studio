@@ -573,7 +573,8 @@ AEBVega
           <select id="fbPrint">
             <option value="form">The form, with the answers</option>
             <option value="blank">The blank form — no marks (print once)</option>
-            <option value="answers">Answers only — a plain sheet</option>
+            <option value="overlay">Marks only — overprint the sheet already printed</option>
+            <option value="answers">Answers on a plain sheet, for reading or filing</option>
           </select></div>
         <div id="fbQuarterRow"><label>Which quarter</label>
           <select id="fbQuarter">
@@ -1386,11 +1387,14 @@ let lastFeedbackPrint = '';
 
 function refreshFeedbackPrint() {
   const mode = $('fbPrint').value;
-  $('fbQuarterRow').hidden = mode === 'blank';
+  $('fbQuarterRow').hidden = mode === 'blank' || mode === 'answers' ? false : false;
   const hints = {
     form: 'Prints the sheet with a check mark in every quarter you ticked.',
     blank: 'Prints the sheet with the header filled and no check marks — print this once, ' +
            'then use the answer sheets for each quarter.',
+    overlay: 'Prints only the check marks, on a sheet the same size as the form. Put the ' +
+             'already-printed form back in the printer and these marks land in their cells ' +
+             '— the typewriter way. Print at 100% with no "fit to page".',
     answers: 'Prints a plain A4 sheet listing only the criteria you ticked, for the chosen ' +
              'quarter. No form, so you can print it as often as you mark.'
   };
@@ -2016,6 +2020,10 @@ function docTitle(cfg) {
   if (cfg.doc === 'feedback') {
     const subject = (cfg.subject || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '')
                     || 'curriculum';
+    if (cfg.print === 'overlay') {
+      const q = (cfg.quarter || 'all').toUpperCase();
+      return `MARKS_${q}_${subject}`;
+    }
     if (cfg.print === 'answers') {
       const q = (cfg.quarter || 'all').toUpperCase();
       return `ANSWERS_${q}_${subject}`;

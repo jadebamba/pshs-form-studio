@@ -84,8 +84,37 @@ def tick_poly(cx: float, cy: float) -> list[tuple[float, float]]:
 PRINT_MODES = {
     "form": "The form, with the answers",
     "blank": "The blank form (no marks)",
-    "answers": "Answers only — for one quarter",
+    "overlay": "Marks only — overprint the sheet you already printed",
+    "answers": "Answers on a plain sheet, for reading or filing",
 }
+
+
+def build_overlay(cfg: dict) -> dict:
+    """Nothing but the marks, on sheets the same size as the form.
+
+    Print this onto an already-printed blank form and the check marks land in their
+    cells — the way a typewriter adds a line to a sheet that is already typed.
+    """
+    only = str(cfg.get("quarter") or "all").upper()
+    if only not in QUARTERS:
+        only = ""
+    marks = cfg.get("marks") or {}
+    rects: list[dict] = []
+    count = 0
+    for index, (page, cy, tickable, label) in enumerate(ROWS):
+        chosen = marks.get(str(index)) or []
+        for quarter in QUARTERS:
+            if only and quarter != only:
+                continue
+            if quarter in chosen:
+                rects.append({"page": page, "poly": tick_poly(COLUMNS[quarter], cy),
+                              "width": 1.0, "role": "mark"})
+                count += 1
+    return {"placements": [], "rects": rects,
+            "warnings": [] if count else ["nothing is ticked for that quarter yet"],
+            "steps": [{"index": 0, "name": "marks", "label": "Check marks to overprint",
+                       "count": count}],
+            "sheets": [], "entries": [], "quarter": only or "all"}
 
 
 def _answer_rows(cfg: dict, quarter: str) -> list[str]:
@@ -199,6 +228,40 @@ def build_plan(cfg: dict) -> dict:
             "steps": steps, "sheets": [], "entries": []}
 
 
+def _blank_pages(pages: int, width: float, height: float, plan: dict) -> bytes:
+    """A blank PDF of the form's size, carrying only what the plan draws."""
+    import io
+
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, DecodedStreamObject, NameObject
+
+    writer = PdfWriter()
+    for _ in range(pages):
+        page = writer.add_blank_page(width=width, height=height)
+        fonts = DictionaryObject()
+        for spec in dtrgen.FONTS.values():
+            font = DictionaryObject()
+            font[NameObject("/Type")] = NameObject("/Font")
+            font[NameObject("/Subtype")] = NameObject("/Type1")
+            font[NameObject("/BaseFont")] = NameObject(spec["base"])
+            font[NameObject("/Encoding")] = NameObject("/WinAnsiEncoding")
+            fonts[NameObject(spec["res"])] = writer._add_object(font)
+        resources = DictionaryObject()
+        resources[NameObject("/Font")] = fonts
+        page[NameObject("/Resources")] = resources
+
+    for number in range(1, pages + 1):
+        on_page = [p for p in plan["placements"] if int(p.get("page") or 1) == number]
+        rules = [r for r in plan["rects"] if int(r.get("page") or 1) == number]
+        stream = DecodedStreamObject()
+        stream.set_data(b"q\n" + dtrgen._overlay(on_page, rules) + b"Q\n")
+        writer.pages[number - 1][NameObject("/Contents")] = writer._add_object(stream)
+
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
+
+
 def _answer_pdf(plan: dict) -> bytes:
     """A fresh A4 page, drawn by the same overlay the forms use."""
     import io
@@ -232,7 +295,16 @@ def _answer_pdf(plan: dict) -> bytes:
 
 
 def generate(src: bytes, cfg: dict) -> tuple[bytes, dict]:
-    if str(cfg.get("print") or "form") == "answers":
+    mode = str(cfg.get("print") or "form")
+    if mode == "overlay":
+        plan = build_overlay(cfg)
+        out = _blank_pages(2, PAGE_W, PAGE_H, plan)
+        try:
+            out = dtrgen.stamp_config(out, dict(cfg, doc="feedback"))
+        except Exception:
+            pass
+        return out, plan
+    if mode == "answers":
         plan = build_answer_sheet(cfg)
         out = _answer_pdf(plan)
         try:

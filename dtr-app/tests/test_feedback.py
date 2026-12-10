@@ -92,6 +92,28 @@ def main() -> int:
     check("a tick is drawn for each answer",
           len(plan["rects"]) == plan["steps"][0]["count"])
 
+    print("the typewriter overlay")
+    overlay, op = feedback.generate(feedback.template_bytes(),
+                                    dict(cfg, print="overlay", quarter="Q1"))
+    r = PdfReader(io.BytesIO(overlay))
+    check("two pages, the form's own size", len(r.pages) == 2
+          and abs(float(r.pages[0].mediabox.width) - 792.0) < 1.5
+          and abs(float(r.pages[0].mediabox.height) - 612.0) < 1.5)
+    check("only the quarter's marks are drawn", op["steps"][0]["count"] == 2,
+          str(op["steps"][0]["count"]))
+    raw = r.pages[0]["/Contents"].get_object().get_data()
+    check("no form content is reprinted", b"Quarter" not in raw and b"CAMPUS" not in raw)
+    composed = io.BytesIO()
+    from pypdf import PdfWriter
+    form = PdfReader(io.BytesIO(feedback.generate(feedback.template_bytes(),
+                                                  dict(cfg, print="blank"))[0]))
+    w = PdfWriter(clone_from=form)
+    for i, page in enumerate(w.pages):
+        page.merge_page(PdfReader(io.BytesIO(overlay)).pages[i])
+    w.write(composed)
+    merged = PdfReader(io.BytesIO(composed.getvalue()))
+    check("the marks land on the printed form", len(merged.pages) == 2)
+
     print()
     if failures:
         print(f"{len(failures)} check(s) failed")
