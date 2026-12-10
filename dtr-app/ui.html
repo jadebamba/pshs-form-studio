@@ -587,6 +587,18 @@ AEBVega
         <div style="flex:1" class="hint" id="fbTotal"></div>
       </div>
       <span class="hint" id="fbPrintHint"></span>
+      <h3 class="sub">Keep this fill-up</h3>
+      <span class="hint">Save the subject, the ticks and the dates to a small file and load
+        them again next quarter or next school year — the form itself prints from the app.</span>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:0 0 auto"><button class="btn small" id="fbSaveFile">
+          Save these details…</button></div>
+        <div style="flex:0 0 auto"><button class="btn small" id="fbLoadFile">
+          Load details…</button></div>
+        <div style="flex:1" class="hint" id="fbFileState"></div>
+      </div>
+      <input type="file" id="fbLoadInput" accept=".json,.txt,application/json" hidden>
+
       <h3 class="sub">Date accomplished</h3>
       <div class="row">
         <div><label>Quarter 1</label><input type="date" id="fbDateQ1"></div>
@@ -1410,6 +1422,56 @@ function refreshFeedbackPrint() {
     $('fbQuarter').value = 'Q1';
   }
   lastFeedbackPrint = mode;
+}
+
+/* the fill-up can be kept as a file and loaded again */
+$('fbSaveFile').onclick = () => {
+  const cfg = feedbackConfig();
+  const subject = (cfg.subject || 'curriculum').replace(/[^A-Za-z0-9]+/g, '_')
+                    .replace(/^_|_$/g, '');
+  const name = `FEEDBACK_${subject}_details.json`;
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('fbFileState').textContent = `Saved ${name} — load it again next time.`;
+};
+
+$('fbLoadFile').onclick = () => $('fbLoadInput').click();
+$('fbLoadInput').onchange = async () => {
+  const file = $('fbLoadInput').files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    applyFeedback(data);
+    $('fbFileState').textContent = `Loaded ${file.name}.`;
+    say('Details loaded — check the ticks, then press Preview.', 'ok');
+  } catch (err) {
+    say('Could not read that file: ' + err.message, 'bad');
+  } finally {
+    $('fbLoadInput').value = '';
+  }
+};
+
+function applyFeedback(data) {
+  const set = (id, value) => { if ($(id) && value != null) $(id).value = value; };
+  set('fbCampus', data.campus);
+  set('fbSubject', data.subject);
+  set('fbGrade', data.grade);
+  set('fbMarkNote', data.markNote);
+  const dates = data.dates || {};
+  set('fbDateQ1', dates.Q1); set('fbDateQ2', dates.Q2);
+  set('fbDateQ3', dates.Q3); set('fbDateQ4', dates.Q4);
+  if (data.print) set('fbPrint', data.print);
+  if (data.quarter) set('fbQuarter', data.quarter);
+  fbMarks = {};
+  Object.entries(data.marks || {}).forEach(([k, v]) => {
+    if (Array.isArray(v)) fbMarks[k] = v.filter(q => ['Q1','Q2','Q3','Q4'].includes(q));
+  });
+  renderFeedbackRows();
+  refreshFeedbackPrint();
 }
 
 $('fbPrint').onchange = refreshFeedbackPrint;

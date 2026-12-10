@@ -109,7 +109,13 @@ The tool for evaluating a Curriculum Map quarter by quarter, on the landscape sh
   map demonstrates the criterion; the cut prints a **check mark in that cell** and nothing in
   the rest
 
-The campus line is filled on both pages, as the sheet repeats it.
+The campus line is filled on both pages, as the sheet repeats it. **Date Accomplished** is
+written per quarter, and **Save these details…** keeps the whole fill-up (subject, ticks and
+dates) in a small file you can load again next quarter.
+
+Three ways to print: the form with its answers, the blank form (header filled, no marks) to
+print once, or **marks only** — a sheet the size of the form carrying just that quarter's
+check marks, for putting the already-printed form back through the printer.
 
 ## Preview first, then keep
 
