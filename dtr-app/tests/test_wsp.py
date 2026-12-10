@@ -378,6 +378,17 @@ def main() -> int:
     check("the table prints at 8 pt or larger, signed sheet included",
           sizes and min(sizes) >= 8.0, str(sorted(sizes)))
 
+    print("room to sign")
+    for sh in plan2["sheets"]:
+        table = [r["y"] for r in sh["rects"]
+                 if r.get("stroke") and r.get("width", 0) > 600]
+        sign = [r["y"] for r in sh["rects"]
+                if r.get("stroke") and 150 < r.get("width", 0) < 200 and r["y"] < 420]
+        if sign:
+            check("a clear gap separates the table from the signatories",
+                  min(table) - max(sign) >= 30,
+                  f"{round(min(table) - max(sign), 1)} pt")
+
     print("no substitute")
     na = dict(cfg, substitute="N/A")
     na_plan = wsp.build_plan(na, sched)

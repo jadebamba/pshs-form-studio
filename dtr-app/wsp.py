@@ -122,7 +122,8 @@ BODY_TOP = 452.20          # the table's inner top
 BODY_BOTTOM = 378.00       # where the printed table ends
 EXT_BOTTOM = 108.00        # how far the table may run down a continuation sheet
 SIG_BOTTOM = 340.00        # where the signature block sits by default
-SIGN_ROOM = 22.00          # space kept under the table for that block
+SIGN_ROOM = 52.00          # space kept under the table: a gap, then the block
+SIGN_GAP = 34.00           # clear paper between the table and the signatories
 TABLE_X = (49.9, 741.8)
 ORIGINAL_RULES = [439.70, 427.20, 415.20, 402.70, 390.20]   # to be replaced
 MIN_ROW = 12.4
@@ -422,7 +423,8 @@ def _lay_out(rows: list[dict], cfg: dict, sched: dict, pattern: str,
     # the signature block sits right under the table, wherever the table ends
     # keep the block in the form's own signature area when the table ends above it;
     # only when the table runs lower does the block follow the table down
-    shift = min(0.0, table_bottom - SIG_BOTTOM) if sign_ok else 0.0
+    rule_y = SIGN_RULES[0][2]
+    shift = min(0.0, (table_bottom - SIGN_GAP) - rule_y) if sign_ok else 0.0
     if sign_ok:
         for x, y, text, label_size in SIGN_LABELS:   # never shadow `size`
             placements.append({"role": "sign", "page": 1, "text": text, "x": x,
