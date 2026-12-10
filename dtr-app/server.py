@@ -148,12 +148,20 @@ def _handler_class(geo: dict):
                 self._json(404, {"error": "no such file"})
             elif self.path == "/health":
                 self._json(200, {"ok": True})
+            elif self.path == "/feedback/rows":
+                import feedback
+                self._json(200, {"rows": feedback.grid(),
+                                 "quarters": list(feedback.QUARTERS)})
             else:
                 self._json(404, {"error": "not found"})
 
         def _build(self, cfg: dict, src: bytes | None, geo: dict):
             """Return (pdf_bytes, plan) for either document."""
             doc = (cfg.get("doc") or "dtr").lower()
+            if doc == "feedback":
+                import feedback
+                base = src if src is not None else feedback.template_bytes()
+                return feedback.generate(base, cfg)
             if doc == "rfq":
                 import rfq
                 base = src if src is not None else rfq.template_bytes()
@@ -305,7 +313,10 @@ def _handler_class(geo: dict):
                     })
                 pdf_b64 = payload.get("pdf") or ""
 
-                if doc == "rfq" and not pdf_b64:
+                if doc == "feedback" and not pdf_b64:
+                    import feedback
+                    src = feedback.template_bytes()
+                elif doc == "rfq" and not pdf_b64:
                     import rfq
                     src = rfq.template_bytes()
                 elif doc == "leave" and not pdf_b64:

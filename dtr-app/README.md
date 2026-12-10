@@ -99,6 +99,18 @@ sheet's own form fields — nothing is typed over a drawing.
 
 Saved as `RFQ_yyyy_mm_dd.pdf`.
 
+## Module 5 — Curriculum Feedback (PSHS-00-F-CID-03)
+
+The tool for evaluating a Curriculum Map quarter by quarter, on the landscape sheet.
+
+* **The subject** — campus, subject, grade level
+* **Evaluation of the curriculum guide** — the sheet's own twenty criterion rows, grouped
+  under their printed headings, each with a box for Quarter 1 to 4. Tick a quarter where the
+  map demonstrates the criterion; the cut prints a **check mark in that cell** and nothing in
+  the rest
+
+The campus line is filled on both pages, as the sheet repeats it.
+
 ## Preview first, then keep
 
 Nothing is written until you approve it. **Preview** builds the PDF and shows it page by

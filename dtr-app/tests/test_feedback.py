@@ -1,0 +1,72 @@
+"""Checks for the Curriculum Feedback module."""
+from __future__ import annotations
+
+import io
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import feedback  # noqa: E402
+from pypdf import PdfReader  # noqa: E402
+
+failures: list[str] = []
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    print(("  ok   " if ok else "  FAIL ") + label +
+          (f"  [{detail}]" if detail and not ok else ""))
+    if not ok:
+        failures.append(label)
+
+
+def main() -> int:
+    cfg = {"campus": "SOCCSKSARGEN REGION CAMPUS", "subject": "Science 8",
+           "grade": "Grade 8",
+           "marks": {"0": ["Q1", "Q2"], "3": ["Q1"], "16": ["Q4"]}}
+    plan = feedback.build_plan(cfg)
+
+    print("the sheet")
+    check("twenty criterion rows", len(feedback.ROWS) == 20, str(len(feedback.ROWS)))
+    check("four quarters", len(feedback.COLUMNS) == 4)
+    check("campus, subject and grade are written",
+          {p["text"] for p in plan["placements"]} >= {"Science 8", "Grade 8"})
+    check("the campus is written on both pages",
+          {p["page"] for p in plan["placements"] if p["text"].startswith("SOCC")} == {1, 2})
+
+    print("check marks")
+    marks = [r for r in plan["rects"] if r.get("role") == "mark"]
+    check("one mark per ticked cell", len(marks) == 4, str(len(marks)))
+    check("each mark is drawn as a tick", all(len(m["poly"]) == 3 for m in marks))
+    check("a mark sits inside its column",
+          all(any(abs(m["poly"][0][0] + 2.2 - x) < 0.6 for x in feedback.COLUMNS.values())
+              for m in marks), str([m["poly"][0][0] for m in marks]))
+    check("page-2 rows are marked on page 2",
+          any(m["page"] == 2 for m in marks) and any(m["page"] == 1 for m in marks))
+    check("nothing ticked is reported",
+          feedback.build_plan({})["warnings"] != [])
+
+    print("output")
+    out, _ = feedback.generate(feedback.template_bytes(), cfg)
+    r = PdfReader(io.BytesIO(out))
+    check("still two pages", len(r.pages) == 2, str(len(r.pages)))
+    page = r.pages[0]
+    check("keeps the sheet's own landscape size",
+          abs(float(page.mediabox.width) - 792.0) < 1.5
+          and abs(float(page.mediabox.height) - 612.0) < 1.5,
+          f"{float(page.mediabox.width):.1f}x{float(page.mediabox.height):.1f}")
+    text = page.extract_text()
+    for probe in ("Science 8", "Grade 8", "SOCCSKSARGEN"):
+        check(f"{probe!r} printed", probe in text)
+
+    print()
+    if failures:
+        print(f"{len(failures)} check(s) failed")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

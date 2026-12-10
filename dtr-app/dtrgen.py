@@ -65,6 +65,8 @@ STEP_INDEX = {name: i for i, (name, _) in enumerate(STEPS)}
 
 FONTS = {
     "regular": {"res": "/F5", "base": "/Helvetica"},
+    # a name of our own, for blanks that already use /F5 for something else
+    "plain": {"res": "/PSHF1", "base": "/Helvetica"},
     "italic": {"res": "/F6", "base": "/Helvetica-Oblique"},
     "bold": {"res": "/F8", "base": "/Helvetica-Bold"},
 }
@@ -760,22 +762,34 @@ def decorate_page(page, writer, placements: list[dict], rects: list[dict],
 
 def render_pdf(src: bytes, placements: list[dict], rects: list[dict],
                strip_targets: list[dict] | None = None,
-               warnings: list[str] | None = None) -> tuple[bytes, list[str]]:
-    """Draw these texts and rules on the first page of `src`."""
+               warnings: list[str] | None = None,
+               a4: bool = True) -> tuple[bytes, list[str]]:
+    """Draw these texts and rules on `src`; a placement with "page": 2 lands on
+    the second page, and so on (the DTR and WSP only ever use the first)."""
     import io
 
     reader = PdfReader(io.BytesIO(src))
     writer = PdfWriter(clone_from=reader)
-    warnings = decorate_page(writer.pages[0], writer, placements, rects,
-                            strip_targets, warnings)
+    pages = sorted({int(p.get("page") or 1) for p in placements}
+                   | {int(r.get("page") or 1) for r in rects})
+    warnings = []
+    for number in pages or [1]:
+        if number > len(writer.pages):
+            continue
+        on_page = [p for p in placements if int(p.get("page") or 1) == number]
+        rules = [r for r in rects if int(r.get("page") or 1) == number]
+        strip_here = [t for t in (strip_targets or [])
+                      if int(t.get("page") or 1) == number]
+        warnings = decorate_page(writer.pages[number - 1], writer, on_page, rules,
+                                 strip_here, warnings)
     buf = io.BytesIO()
     writer.write(buf)
     out = buf.getvalue()
-    try:
-        out = to_a4(out)
-        out = stamp_config(out, dict(cfg, doc="dtr"))
-    except Exception:                                   # noqa: BLE001
-        pass
+    if a4:                     # only the DTR blank needs bringing to A4
+        try:
+            out = to_a4(out)
+        except Exception:                               # noqa: BLE001
+            pass
     return out, warnings
 
 
@@ -850,7 +864,6 @@ def render(src: bytes, plan: dict, upto: str | None = None) -> tuple[bytes, list
     out = buf.getvalue()
     try:
         out = to_a4(out)
-        out = stamp_config(out, dict(cfg, doc="dtr"))
     except Exception:                                   # noqa: BLE001
         pass
     return out, warnings

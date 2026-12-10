@@ -1,0 +1,173 @@
+"""feedback.py — PSHS-00-F-CID-03, Curriculum Feedback Form.
+
+A landscape sheet (two pages) with one table: each criterion row has a cell for
+Quarter 1 to 4, and the reviewer puts a check mark in the quarter where the
+curriculum map demonstrates it. This form has no fields, so the check marks are
+drawn straight into the cells and the blanks are written on their lines.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import dtrgen  # shared renderer
+
+TEMPLATE = os.path.join(HERE, "assets", "templates", "curriculum-feedback-blank.pdf")
+
+SIZE = 8.6            # the sheet's own type size
+PAGE_W, PAGE_H = 792.0, 612.0
+
+# the four quarter columns, measured from the header cells
+COLUMNS = {"Q1": 531.4, "Q2": 584.9, "Q3": 638.4, "Q4": 691.9}
+QUARTERS = ("Q1", "Q2", "Q3", "Q4")
+
+# the printed blanks above the table
+FIELDS = {
+    # just above the printed rules, not through them
+    "campus":     {"x": 357.0, "y": 578.4, "w": 150.0},
+    "subject":    {"x": 101.0, "y": 484.0, "w": 240.0},
+    "grade":      {"x": 545.0, "y": 484.1, "w": 150.0},
+}
+
+# every row that has quarter cells: (page, cell-centre y, heading?, label)
+ROWS = [
+    (1, 257.8, True,  "No goals/objectives present"),
+    (1, 244.5, True,  "Vague delineation of goals/learner outcomes"),
+    (1, 231.2, True,  "States tasks to be performed or skills be learned"),
+    (1, 214.8, True,  "States for each objective the what, when (sequence within "
+                      "course/grade), how actual standard is performed, and amount of "
+                      "time to be spent learning"),
+    (1, 178.8, True,  "No assessment approach"),
+    (1, 165.5, True,  "Some approach of assessment stated"),
+    (1, 152.2, True,  "States skills, knowledge, concepts which will be assessed"),
+    (1, 138.9, True,  "Each objective is keyed to district and/or state performance "
+                      "assessments"),
+    (1, 112.8, True,  "No mention of required skill"),
+    (1,  99.5, True,  "States prior general experiences needed"),
+    (2, 511.3, True,  "States prior general experience needed in specified grade level"),
+    (2, 491.4, True,  "States specific documented prerequisite or description of discrete "
+                      "skills/concepts required prior to this learning"),
+    (2, 458.0, True,  "No mention of textbook or instructional tools/resources"),
+    (2, 444.7, True,  "Names the basic text/instructional resource(s)"),
+    (2, 431.4, True,  "Names the basic text/instructional resource(s) and supplementary "
+                      "materials to be used"),
+    (2, 411.4, True,  "States for each objective the 'match' between the basic "
+                      "text/instructional resource(s) and the curriculum objective"),
+    (2, 378.7, True,  "No approaches cited for classroom use"),
+    (2, 365.4, True,  "Overall, vague statement on approaching subject"),
+    (2, 352.1, True,  "Provides general suggestions on approaches"),
+    (2, 338.8, True,  "Provides specific examples on how to approach key concepts/skills "
+                      "in the classroom"),
+]
+
+# the printed section headings, so the grid reads like the sheet
+SECTIONS = {
+    0: "Clarity and Specificity of Objectives",
+    4: "Congruity of the Curriculum to the Assessment Process",
+    8: "Delineation of the Prerequisite Essential Skills, Knowledge, and Attitudes",
+    10: "Delineation of the Prerequisite Essential Skills (continued)",
+    12: "Delineation of the Major Instructional Tools",
+    16: "Clear Approaches for Classroom Use",
+}
+
+
+def tick_poly(cx: float, cy: float) -> list[tuple[float, float]]:
+    """A check mark that fits a 53 × 13 pt cell."""
+    return [(cx - 2.4, cy - 0.2), (cx - 0.8, cy - 2.1), (cx + 2.6, cy + 2.3)]
+
+
+def build_plan(cfg: dict) -> dict:
+    warnings: list[str] = []
+    placements: list[dict] = []
+    rects: list[dict] = []
+
+    for key, spec in FIELDS.items():
+        text = str(cfg.get(key) or "").strip()
+        if not text:
+            continue
+        size = dtrgen.fit_size(text, spec["w"], SIZE)
+        if size < 6.5:
+            warnings.append(f"{key} is long for its line — shortened a little")
+        placements.append({"role": "field", "page": 1, "text": text, "x": spec["x"],
+                           "y": spec["y"], "size": size, "font": "plain"})
+        if key == "campus":                     # the sheet repeats the line on page 2
+            placements.append({"role": "field", "page": 2, "text": text,
+                               "x": spec["x"], "y": spec["y"], "size": size,
+                               "font": "plain"})
+
+    marks = cfg.get("marks") or {}
+    marked = 0
+    for index, (page, cy, tickable, label) in enumerate(ROWS):
+        chosen = marks.get(str(index)) or []
+        for quarter in QUARTERS:
+            if quarter in chosen:
+                cx = COLUMNS[quarter]
+                rects.append({"page": page, "poly": tick_poly(cx, cy), "width": 1.0,
+                              "role": "mark"})
+                marked += 1
+
+    if not marked:
+        warnings.append("no quarter has been ticked yet")
+
+    steps = [
+        {"index": 0, "name": "head", "label": "Campus, subject and grade level",
+         "count": sum(1 for k in FIELDS if str(cfg.get(k) or "").strip())},
+        {"index": 1, "name": "marks", "label": "Criteria ticked per quarter",
+         "count": marked},
+    ]
+    return {"placements": placements, "rects": rects, "warnings": warnings,
+            "steps": steps, "sheets": [], "entries": []}
+
+
+def generate(src: bytes, cfg: dict) -> tuple[bytes, dict]:
+    plan = build_plan(cfg)
+    out, warnings = dtrgen.render_pdf(src, plan["placements"], plan["rects"], [],
+                                      plan["warnings"], a4=False)
+    try:
+        out = dtrgen.stamp_config(out, dict(cfg, doc="feedback"))
+    except Exception:
+        pass
+    plan["warnings"] = warnings
+    return out, plan
+
+
+def template_bytes() -> bytes:
+    with open(TEMPLATE, "rb") as fh:
+        return fh.read()
+
+
+def grid() -> list[dict]:
+    """What the app needs to draw the table: rows, headings and columns."""
+    out = []
+    for index, (page, cy, tickable, label) in enumerate(ROWS):
+        out.append({"index": index, "page": page, "label": label,
+                    "section": SECTIONS.get(index, "")})
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+
+    ap = argparse.ArgumentParser(description="Fill the Curriculum Feedback Form")
+    ap.add_argument("pdf", nargs="?", default=TEMPLATE)
+    ap.add_argument("-c", "--config", required=True)
+    ap.add_argument("-o", "--out", default="feedback-filled.pdf")
+    args = ap.parse_args(argv)
+
+    with open(args.config) as fh:
+        cfg = json.load(fh)
+    out, plan = generate(open(args.pdf, "rb").read(), cfg)
+    with open(args.out, "wb") as fh:
+        fh.write(out)
+    print(f"wrote {args.out}")
+    for w in plan["warnings"]:
+        print("  warning:", w)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

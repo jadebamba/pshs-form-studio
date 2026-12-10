@@ -94,6 +94,23 @@
     color: var(--ink); font-weight: 600;
   }
   .saved { display: flex; flex-direction: column; gap: 8px; }
+  .fbtable { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px;
+             overflow: hidden; }
+  .fbhead, .fbrow { display: grid; grid-template-columns: 1fr 46px 46px 46px 46px;
+                    align-items: center; }
+  .fbhead { background: #f2f4f8; font-size: 11.5px; color: var(--muted);
+            text-transform: uppercase; letter-spacing: .04em; }
+  .fbhead span { padding: 8px 0; text-align: center; }
+  .fbhead .fblabel { text-align: left; padding-left: 12px; }
+  .fbrow { border-top: 1px solid var(--line); font-size: 12.5px; }
+  .fbrow .lab { padding: 7px 12px; line-height: 1.35; }
+  .fbrow .sec { background: #eef1f6; font-weight: 650; }
+  .fbcell { display: grid; place-items: center; height: 100%; cursor: pointer; padding: 7px 0; }
+  .fbcell span { width: 15px; height: 15px; border: 1.4px solid #9aa6b8; border-radius: 3px;
+                 display: grid; place-items: center; font-size: 11px; color: #fff;
+                 background: #fff; }
+  .fbcell.on span { background: var(--accent); border-color: var(--accent); }
+  .fbcell.on span::after { content: "\2713"; font-weight: 700; }
   .rqitems { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .rqrow { display: grid; grid-template-columns: 28px 60px 1fr 62px 84px 92px 26px;
            gap: 8px; align-items: center; }
@@ -307,6 +324,7 @@
     <button data-doc="wsp">Substitution Plan<span>PSHS-00-F-HRU-34</span></button>
     <button data-doc="leave">Application for Leave<span>CS Form No. 6</span></button>
     <button data-doc="rfq">Request for Quotation<span>PSHS-00-F-PRU-06</span></button>
+    <button data-doc="feedback">Curriculum Feedback<span>PSHS-00-F-CID-03</span></button>
   </nav>
   <div class="railfoot"><span class="dot"></span>local · nothing leaves this Mac</div>
 </div>
@@ -520,6 +538,39 @@ AEBVega
     <section class="card">
       <div class="cardhead"><span class="step">6</span><h2>What the sheet will contain</h2></div>
       <div id="wspPreview" class="hint">Choose a date to see that day's classes.</div>
+    </section>
+  </div>
+
+  <div id="feedbackPanel" hidden>
+    <h1>Curriculum Feedback</h1>
+    <p class="lede">PSHS-00-F-CID-03, the tool for evaluating a Curriculum Map quarter by
+      quarter. Tick the criterion in every quarter where the map demonstrates it — the cut
+      prints a check mark in that cell.</p>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">1</span><h2>The subject</h2></div>
+      <div class="row">
+        <div><label>Campus</label>
+          <input type="text" id="fbCampus" value="SOCCSKSARGEN REGION CAMPUS"></div>
+        <div style="flex:1"><label>Subject</label><input type="text" id="fbSubject"></div>
+        <div><label>Grade level</label><input type="text" id="fbGrade"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">2</span><h2>Evaluation of the curriculum guide</h2></div>
+      <span class="hint">Tick a quarter where the map demonstrates the criterion. Leave the
+        rest clear — a check mark is printed only in the cells you tick.</span>
+      <div class="fbtable">
+        <div class="fbhead">
+          <span class="fblabel">Criterion</span>
+          <span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span>
+        </div>
+        <div id="fbRows"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1" class="hint" id="fbTotal"></div>
+      </div>
     </section>
   </div>
 
@@ -1211,6 +1262,7 @@ $('go').onclick = async () => {
     const cfg = DOC === 'wsp' ? wspConfig()
               : DOC === 'leave' ? leaveConfig()
               : DOC === 'rfq' ? rfqConfig()
+              : DOC === 'feedback' ? feedbackConfig()
               : buildConfig();
     if (DOC === 'wsp' && !(cfg.from || (cfg.dates || []).length)) {
       say('Pick at least one date.', 'bad');
@@ -1254,6 +1306,78 @@ $('steps').onclick = async () => {
     $('steps').disabled = false;
   }
 };
+
+/* ------------------------------------------------------------- feedback --- */
+let fbRows = [];
+let fbMarks = {};
+
+async function loadFeedbackRows() {
+  if (fbRows.length) return;
+  try {
+    const res = await fetch('/feedback/rows');
+    const data = await res.json();
+    fbRows = data.rows || [];
+    renderFeedbackRows();
+  } catch (e) {
+    say('Could not load the evaluation table: ' + e.message, 'bad');
+  }
+}
+
+function renderFeedbackRows() {
+  const box = $('fbRows');
+  box.innerHTML = '';
+  fbRows.forEach(row => {
+    if (row.section) {
+      const head = document.createElement('div');
+      head.className = 'fbrow';
+      head.innerHTML = `<div class="lab sec">${row.section}</div>` +
+                       '<div></div><div></div><div></div><div></div>';
+      box.appendChild(head);
+    }
+    const line = document.createElement('div');
+    line.className = 'fbrow';
+    const lab = document.createElement('div');
+    lab.className = 'lab';
+    lab.textContent = row.label;
+    line.appendChild(lab);
+    ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
+      const cell = document.createElement('div');
+      cell.className = 'fbcell' + ((fbMarks[row.index] || []).includes(q) ? ' on' : '');
+      cell.innerHTML = '<span></span>';
+      cell.title = `${q} · ${row.label}`;
+      cell.onclick = () => {
+        const set = new Set(fbMarks[row.index] || []);
+        set.has(q) ? set.delete(q) : set.add(q);
+        fbMarks[row.index] = [...set];
+        cell.classList.toggle('on');
+        refreshFeedbackTotal();
+      };
+      line.appendChild(cell);
+    });
+    box.appendChild(line);
+  });
+  refreshFeedbackTotal();
+}
+
+function refreshFeedbackTotal() {
+  const ticks = Object.values(fbMarks).reduce((n, q) => n + q.length, 0);
+  const rows = Object.values(fbMarks).filter(q => q.length).length;
+  $('fbTotal').textContent = ticks
+    ? `${ticks} check mark(s) across ${rows} criterion row(s).`
+    : 'Nothing ticked yet.';
+}
+
+function feedbackConfig() {
+  return {
+    doc: 'feedback',
+    campus: $('fbCampus').value.trim(),
+    subject: $('fbSubject').value.trim(),
+    grade: $('fbGrade').value.trim(),
+    marks: fbMarks,
+    from: new Date().toISOString().slice(0, 10),
+    to: new Date().toISOString().slice(0, 10),
+  };
+}
 
 /* ------------------------------------------------------------------ rfq --- */
 let rqItems = [{}, {}, {}];
@@ -1850,6 +1974,11 @@ let PENDING = null;          // { token, name }
 
 function docTitle(cfg) {
   const pad = n => String(n).padStart(2, '0');
+  if (cfg.doc === 'feedback') {
+    const day = (cfg.from || '').replace(/-/g, '_');
+    const subject = (cfg.subject || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return `FEEDBACK_${subject || 'curriculum'}${day ? '_' + day : ''}`;
+  }
   if (cfg.doc === 'rfq') {
     const day = (cfg.from || '').replace(/-/g, '_');
     return day ? `RFQ_${day}` : 'RFQ';
@@ -2052,13 +2181,15 @@ document.querySelectorAll('.docswitch button').forEach(btn => {
     $('wspPanel').hidden = DOC !== 'wsp';
     $('leavePanel').hidden = DOC !== 'leave';
     $('rfqPanel').hidden = DOC !== 'rfq';
+    $('feedbackPanel').hidden = DOC !== 'feedback';
+    if (DOC === 'feedback') loadFeedbackRows();
     if (DOC === 'rfq' && !$('rqItems').children.length) renderRfqItems();
     $('go').textContent = 'Preview';
     $('steps').hidden = DOC !== 'dtr';       // a DTR-only debugging aid
     if (DOC === 'leave') {
       $('saveData').hidden = true;
       updateLeaveHint();
-    } else if (DOC === 'rfq') {
+    } else if (DOC === 'rfq' || DOC === 'feedback') {
       $('saveData').hidden = true;
     } else {
       $('saveData').hidden = false;
