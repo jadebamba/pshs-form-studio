@@ -90,7 +90,8 @@ def main() -> int:
                           "teacher": "JADE F. BAMBA"})
     check("every class in the range is kept", len(rng["entries"]) == 21,
           str(len(rng["entries"])))
-    check("it fills the paper before continuing", len(rng["sheets"]) == 1,
+    # the signed sheet keeps 34 pt clear for signatures, so 21 short rows need two
+    check("it fills the paper before continuing", len(rng["sheets"]) == 2,
           str(len(rng["sheets"])))
     week = wsp.build_plan({"from": "2025-12-15", "to": "2025-12-18",
                            "reason": "Official Travel", "substitute": "DELA CRUZ, JUAN",
