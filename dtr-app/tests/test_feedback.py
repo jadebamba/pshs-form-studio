@@ -122,7 +122,9 @@ def main() -> int:
 
     print("the typewriter overlay")
     overlay, op = feedback.generate(feedback.template_bytes(),
-                                    dict(cfg, print="overlay", quarter="Q1"))
+                                    dict(cfg, print="overlay", quarter="Q1",
+                                         reviewedBy="JADE FLORES BAMBA",
+                                         dates={"Q1": "2026-12-10"}))
     r = PdfReader(io.BytesIO(overlay))
     check("two pages, the form's own size", len(r.pages) == 2
           and abs(float(r.pages[0].mediabox.width) - 792.0) < 1.5
@@ -131,6 +133,11 @@ def main() -> int:
           str(op["steps"][0]["count"]))
     raw = r.pages[0]["/Contents"].get_object().get_data()
     check("no form content is reprinted", b"Quarter" not in raw and b"CAMPUS" not in raw)
+    check("the reviewer's name is not reprinted",
+          not [p for p in op["placements"] if p.get("role") == "reviewer"])
+    check("the date is not reprinted",
+          not [p for p in op["placements"] if p.get("role") == "date"])
+    check("nothing but marks is drawn", op["placements"] == [])
     composed = io.BytesIO()
     from pypdf import PdfWriter
     form = PdfReader(io.BytesIO(feedback.generate(feedback.template_bytes(),

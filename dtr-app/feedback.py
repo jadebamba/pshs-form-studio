@@ -156,7 +156,8 @@ def build_overlay(cfg: dict) -> dict:
                 rects.append({"page": page, "poly": tick_poly(COLUMNS[quarter], cy),
                               "width": 1.0, "role": "mark"})
                 count += 1
-    return {"placements": _date_placements(cfg) + _review_placement(cfg), "rects": rects,
+    # marks only: the name and the dates are already on the sheet that was printed
+    return {"placements": [], "rects": rects,
             "warnings": [] if count else ["nothing is ticked for that quarter yet"],
             "steps": [{"index": 0, "name": "marks", "label": "Check marks to overprint",
                        "count": count}],
