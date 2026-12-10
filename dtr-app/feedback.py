@@ -28,8 +28,9 @@ QUARTERS = ("Q1", "Q2", "Q3", "Q4")
 FIELDS = {
     # just above the printed rules, not through them
     "campus":     {"x": 357.0, "y": 578.4, "w": 150.0},
-    "subject":    {"x": 101.0, "y": 484.0, "w": 240.0},
-    "grade":      {"x": 545.0, "y": 484.1, "w": 150.0},
+    # start where each underline starts, and sit on it
+    "subject":    {"x": 114.5, "y": 480.2, "w": 240.0},
+    "grade":      {"x": 533.5, "y": 480.2, "w": 150.0},
 }
 
 # every row that has quarter cells: (page, cell-centre y, heading?, label)

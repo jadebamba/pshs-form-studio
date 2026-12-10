@@ -35,6 +35,12 @@ def main() -> int:
     check("the campus is written on both pages",
           {p["page"] for p in plan["placements"] if p["text"].startswith("SOCC")} == {1, 2})
 
+    subject = next(p for p in plan["placements"] if p["text"] == "Science 8")
+    check("the subject starts where its underline starts",
+          abs(subject["x"] - 114.5) < 0.6, str(subject["x"]))
+    check("and sits on the line, not through it",
+          478.4 < subject["y"] < 482.5, str(subject["y"]))
+
     print("check marks")
     marks = [r for r in plan["rects"] if r.get("role") == "mark"]
     check("one mark per ticked cell", len(marks) == 4, str(len(marks)))
