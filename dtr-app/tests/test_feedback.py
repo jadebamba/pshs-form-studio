@@ -66,6 +66,32 @@ def main() -> int:
     for probe in ("Science 8", "Grade 8", "SOCCSKSARGEN"):
         check(f"{probe!r} printed", probe in text)
 
+    print("what to print")
+    blank = feedback.build_plan(dict(cfg, print="blank"))
+    check("the blank form carries no marks",
+          not [r for r in blank["rects"] if r.get("role") == "mark"])
+    check("and does not complain about it", blank["warnings"] == [],
+          str(blank["warnings"]))
+
+    one = feedback.build_plan(dict(cfg, quarter="Q1"))
+    marks = [r for r in one["rects"] if r.get("role") == "mark"]
+    check("one quarter prints only that quarter's marks", len(marks) == 2,
+          str(len(marks)))
+
+    answers, plan = feedback.generate(feedback.template_bytes(),
+                                      dict(cfg, print="answers", quarter="Q1"))
+    page = PdfReader(io.BytesIO(answers)).pages[0]
+    check("the answer sheet is one A4 page",
+          abs(float(page.mediabox.width) - 595.3) < 1.5
+          and abs(float(page.mediabox.height) - 841.9) < 1.5,
+          f"{float(page.mediabox.width):.0f}x{float(page.mediabox.height):.0f}")
+    text = page.extract_text()
+    check("it names the quarter", "Quarter 1" in text)
+    check("it lists the ticked criteria", "No goals/objectives present" in text)
+    check("it leaves out the other quarter", "Provides specific examples" not in text)
+    check("a tick is drawn for each answer",
+          len(plan["rects"]) == plan["steps"][0]["count"])
+
     print()
     if failures:
         print(f"{len(failures)} check(s) failed")

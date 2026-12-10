@@ -568,9 +568,24 @@ AEBVega
         </div>
         <div id="fbRows"></div>
       </div>
-      <div class="row" style="margin-top:10px">
+      <div class="row" style="margin-top:12px">
+        <div><label>What to print</label>
+          <select id="fbPrint">
+            <option value="form">The form, with the answers</option>
+            <option value="blank">The blank form — no marks (print once)</option>
+            <option value="answers">Answers only — a plain sheet</option>
+          </select></div>
+        <div id="fbQuarterRow"><label>Which quarter</label>
+          <select id="fbQuarter">
+            <option value="all">All quarters</option>
+            <option value="Q1">Quarter 1</option>
+            <option value="Q2">Quarter 2</option>
+            <option value="Q3">Quarter 3</option>
+            <option value="Q4">Quarter 4</option>
+          </select></div>
         <div style="flex:1" class="hint" id="fbTotal"></div>
       </div>
+      <span class="hint" id="fbPrintHint"></span>
     </section>
   </div>
 
@@ -1367,9 +1382,33 @@ function refreshFeedbackTotal() {
     : 'Nothing ticked yet.';
 }
 
+let lastFeedbackPrint = '';
+
+function refreshFeedbackPrint() {
+  const mode = $('fbPrint').value;
+  $('fbQuarterRow').hidden = mode === 'blank';
+  const hints = {
+    form: 'Prints the sheet with a check mark in every quarter you ticked.',
+    blank: 'Prints the sheet with the header filled and no check marks — print this once, ' +
+           'then use the answer sheets for each quarter.',
+    answers: 'Prints a plain A4 sheet listing only the criteria you ticked, for the chosen ' +
+             'quarter. No form, so you can print it as often as you mark.'
+  };
+  $('fbPrintHint').textContent = hints[mode] || '';
+  if (lastFeedbackPrint === 'answers' && $('fbQuarter').value === 'all') {
+    $('fbQuarter').value = 'Q1';
+  }
+  lastFeedbackPrint = mode;
+}
+
+$('fbPrint').onchange = refreshFeedbackPrint;
+$('fbQuarter').onchange = refreshFeedbackPrint;
+
 function feedbackConfig() {
   return {
     doc: 'feedback',
+    print: $('fbPrint').value,
+    quarter: $('fbQuarter').value,
     campus: $('fbCampus').value.trim(),
     subject: $('fbSubject').value.trim(),
     grade: $('fbGrade').value.trim(),
@@ -1975,9 +2014,15 @@ let PENDING = null;          // { token, name }
 function docTitle(cfg) {
   const pad = n => String(n).padStart(2, '0');
   if (cfg.doc === 'feedback') {
+    const subject = (cfg.subject || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '')
+                    || 'curriculum';
+    if (cfg.print === 'answers') {
+      const q = (cfg.quarter || 'all').toUpperCase();
+      return `ANSWERS_${q}_${subject}`;
+    }
+    if (cfg.print === 'blank') return `FEEDBACK_${subject}_blank`;
     const day = (cfg.from || '').replace(/-/g, '_');
-    const subject = (cfg.subject || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    return `FEEDBACK_${subject || 'curriculum'}${day ? '_' + day : ''}`;
+    return `FEEDBACK_${subject}${day ? '_' + day : ''}`;
   }
   if (cfg.doc === 'rfq') {
     const day = (cfg.from || '').replace(/-/g, '_');
@@ -2182,7 +2227,7 @@ document.querySelectorAll('.docswitch button').forEach(btn => {
     $('leavePanel').hidden = DOC !== 'leave';
     $('rfqPanel').hidden = DOC !== 'rfq';
     $('feedbackPanel').hidden = DOC !== 'feedback';
-    if (DOC === 'feedback') loadFeedbackRows();
+    if (DOC === 'feedback') { loadFeedbackRows(); refreshFeedbackPrint(); }
     if (DOC === 'rfq' && !$('rqItems').children.length) renderRfqItems();
     $('go').textContent = 'Preview';
     $('steps').hidden = DOC !== 'dtr';       // a DTR-only debugging aid

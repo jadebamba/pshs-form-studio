@@ -19,6 +19,7 @@ TEMPLATE = os.path.join(HERE, "assets", "templates", "curriculum-feedback-blank.
 
 SIZE = 8.6            # the sheet's own type size
 PAGE_W, PAGE_H = 792.0, 612.0
+A4_W, A4_H = 595.276, 841.890
 
 # the four quarter columns, measured from the header cells
 COLUMNS = {"Q1": 531.4, "Q2": 584.9, "Q3": 638.4, "Q4": 691.9}
@@ -80,6 +81,75 @@ def tick_poly(cx: float, cy: float) -> list[tuple[float, float]]:
     return [(cx - 2.4, cy - 0.2), (cx - 0.8, cy - 2.1), (cx + 2.6, cy + 2.3)]
 
 
+PRINT_MODES = {
+    "form": "The form, with the answers",
+    "blank": "The blank form (no marks)",
+    "answers": "Answers only — for one quarter",
+}
+
+
+def _answer_rows(cfg: dict, quarter: str) -> list[str]:
+    """Lines for the answer sheet: one per criterion marked in that quarter."""
+    marks = cfg.get("marks") or {}
+    out = []
+    for index, (page, cy, tickable, label) in enumerate(ROWS):
+        chosen = [q for q in (marks.get(str(index)) or []) if q in QUARTERS]
+        if not chosen:
+            continue
+        if quarter and quarter != "all":
+            if quarter not in chosen:
+                continue
+            out.append(label)
+        else:
+            out.append(f"{label}  ·  {', '.join(sorted(chosen))}")
+    return out
+
+
+def build_answer_sheet(cfg: dict) -> dict:
+    """A plain A4 page listing the answers, so the form itself is printed once."""
+    quarter = str(cfg.get("quarter") or "all").upper()
+    if quarter not in ("ALL", "Q1", "Q2", "Q3", "Q4"):
+        quarter = "all"
+    title = ("CURRICULUM FEEDBACK — answers for " +
+             (f"Quarter {quarter[1]}" if quarter != "all" else "all quarters"))
+    lines = _answer_rows(cfg, "all" if quarter == "ALL" else quarter)
+
+    placements: list[dict] = []
+    y = A4_H - 80
+    placements.append({"text": title, "x": 60, "y": y, "size": 13, "font": "bold"})
+    y -= 22
+    for label, value in (("Campus", cfg.get("campus")), ("Subject", cfg.get("subject")),
+                         ("Grade level", cfg.get("grade"))):
+        text = str(value or "").strip()
+        if text:
+            placements.append({"text": f"{label}:  {text}", "x": 60, "y": y,
+                               "size": 9.5, "font": "regular"})
+            y -= 15
+    y -= 8
+    rects: list[dict] = []
+    if not lines:
+        placements.append({"text": ("Nothing is ticked for this quarter."
+                                    if quarter != "ALL" else "Nothing is ticked yet."),
+                           "x": 60, "y": y, "size": 9.5, "font": "italic"})
+    for label in lines:
+        top = y
+        for piece in dtrgen.wrap_text(label, 9.5, A4_W - 130):
+            if y < 60:
+                break
+            placements.append({"text": piece, "x": 60, "y": y, "size": 9.5,
+                               "font": "regular"})
+            y -= 13.5
+        rects.append({"poly": [(44.0, top + 2.5), (46.2, top - 0.6),
+                               (50.6, top + 6.0)], "width": 1.0})
+        y -= 3
+    placements.append({"text": "PSHS-00-F-CID-03 · Curriculum Feedback Form",
+                       "x": 60, "y": 45, "size": 8, "font": "regular"})
+    return {"placements": placements, "rects": rects, "warnings": [],
+            "steps": [{"index": 0, "name": "answers", "label": "Answers listed",
+                       "count": len(lines)}], "sheets": [], "entries": [],
+            "quarter": quarter}
+
+
 def build_plan(cfg: dict) -> dict:
     warnings: list[str] = []
     placements: list[dict] = []
@@ -99,18 +169,24 @@ def build_plan(cfg: dict) -> dict:
                                "x": spec["x"], "y": spec["y"], "size": size,
                                "font": "plain"})
 
+    mode = str(cfg.get("print") or "form")
     marks = cfg.get("marks") or {}
+    if mode == "blank":                       # the sheet to print once
+        marks = {}
+    only = str(cfg.get("quarter") or "").upper()
     marked = 0
     for index, (page, cy, tickable, label) in enumerate(ROWS):
         chosen = marks.get(str(index)) or []
         for quarter in QUARTERS:
+            if only in QUARTERS and quarter != only:
+                continue
             if quarter in chosen:
                 cx = COLUMNS[quarter]
                 rects.append({"page": page, "poly": tick_poly(cx, cy), "width": 1.0,
                               "role": "mark"})
                 marked += 1
 
-    if not marked:
+    if not marked and mode != "blank":
         warnings.append("no quarter has been ticked yet")
 
     steps = [
@@ -123,7 +199,47 @@ def build_plan(cfg: dict) -> dict:
             "steps": steps, "sheets": [], "entries": []}
 
 
+def _answer_pdf(plan: dict) -> bytes:
+    """A fresh A4 page, drawn by the same overlay the forms use."""
+    import io
+
+    from pypdf import PdfWriter
+    from pypdf.generic import (ArrayObject, DictionaryObject, DecodedStreamObject,
+                               NameObject)
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=A4_W, height=A4_H)
+
+    fonts = DictionaryObject()
+    for spec in dtrgen.FONTS.values():
+        font = DictionaryObject()
+        font[NameObject("/Type")] = NameObject("/Font")
+        font[NameObject("/Subtype")] = NameObject("/Type1")
+        font[NameObject("/BaseFont")] = NameObject(spec["base"])
+        font[NameObject("/Encoding")] = NameObject("/WinAnsiEncoding")
+        fonts[NameObject(spec["res"])] = writer._add_object(font)
+    resources = DictionaryObject()
+    resources[NameObject("/Font")] = fonts
+    page[NameObject("/Resources")] = resources
+
+    stream = DecodedStreamObject()
+    stream.set_data(dtrgen._overlay(plan["placements"], plan["rects"]))
+    page[NameObject("/Contents")] = writer._add_object(stream)
+
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
+
+
 def generate(src: bytes, cfg: dict) -> tuple[bytes, dict]:
+    if str(cfg.get("print") or "form") == "answers":
+        plan = build_answer_sheet(cfg)
+        out = _answer_pdf(plan)
+        try:
+            out = dtrgen.stamp_config(out, dict(cfg, doc="feedback"))
+        except Exception:
+            pass
+        return out, plan
     plan = build_plan(cfg)
     out, warnings = dtrgen.render_pdf(src, plan["placements"], plan["rects"], [],
                                       plan["warnings"], a4=False)
