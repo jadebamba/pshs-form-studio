@@ -81,6 +81,19 @@ def main() -> int:
                                                    dates={"Q1": "2026-12-10"}))["placements"]
                if p.get("role") == "date"])
 
+    print("reviewed by")
+    rev = [p for p in feedback.build_plan(cfg)["placements"] if p.get("role") == "reviewer"]
+    check("the reviewer defaults to JADE FLORES BAMBA",
+          len(rev) == 1 and rev[0]["text"] == "JADE FLORES BAMBA", str(rev))
+    check("on page 2, over the printed line",
+          rev[0]["page"] == 2 and 225.0 < rev[0]["y"] < 232.0, str(rev[0]["y"]))
+    check("a different reviewer can be typed",
+          feedback.build_plan(dict(cfg, reviewedBy="MARIA S. SANTOS"))["placements"][-1]["text"]
+          == "MARIA S. SANTOS")
+    check("the blank form carries no name",
+          not [p for p in feedback.build_plan(dict(cfg, print="blank"))["placements"]
+               if p.get("role") == "reviewer"])
+
     print("what to print")
     blank = feedback.build_plan(dict(cfg, print="blank"))
     check("the blank form carries no marks",

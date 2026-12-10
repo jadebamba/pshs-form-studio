@@ -78,6 +78,8 @@ SECTIONS = {
 
 DATE_ROW_Y = 321.9      # the baseline of the printed "Date Accomplished"
 DATE_COL_W = 50.0
+REVIEW_LINE = {"x0": 112.4, "x1": 267.1, "y": 225.05}   # under "Reviewed by:"
+REVIEWED_DEFAULT = "JADE FLORES BAMBA"
 
 
 def date_text(value) -> str:
@@ -92,6 +94,18 @@ def date_text(value) -> str:
     except ValueError:
         return raw
     return f"{d.strftime('%b')} {d.day}, {d.year}"
+
+
+def _review_placement(cfg: dict) -> list[dict]:
+    """The reviewer's name above the printed line under "Reviewed by:"."""
+    name = str(cfg.get("reviewedBy") or REVIEWED_DEFAULT).strip()
+    if not name:
+        return []
+    width = REVIEW_LINE["x1"] - REVIEW_LINE["x0"]
+    size = dtrgen.fit_size(name, width, 9.0)
+    return [{"role": "reviewer", "page": 2, "text": name,
+             "x": REVIEW_LINE["x0"] + (width - dtrgen.text_width(name, size)) / 2,
+             "y": REVIEW_LINE["y"] + 4.6, "size": size, "font": "plain"}]
 
 
 def _date_placements(cfg: dict) -> list[dict]:
@@ -142,7 +156,7 @@ def build_overlay(cfg: dict) -> dict:
                 rects.append({"page": page, "poly": tick_poly(COLUMNS[quarter], cy),
                               "width": 1.0, "role": "mark"})
                 count += 1
-    return {"placements": _date_placements(cfg), "rects": rects,
+    return {"placements": _date_placements(cfg) + _review_placement(cfg), "rects": rects,
             "warnings": [] if count else ["nothing is ticked for that quarter yet"],
             "steps": [{"index": 0, "name": "marks", "label": "Check marks to overprint",
                        "count": count}],
@@ -236,6 +250,7 @@ def build_plan(cfg: dict) -> dict:
         marks = {}
     else:
         placements.extend(_date_placements(cfg))   # "Date Accomplished", per quarter
+        placements.extend(_review_placement(cfg))  # "Reviewed by:"
     only = str(cfg.get("quarter") or "").upper()
     marked = 0
     for index, (page, cy, tickable, label) in enumerate(ROWS):

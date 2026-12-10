@@ -599,6 +599,12 @@ AEBVega
       </div>
       <input type="file" id="fbLoadInput" accept=".json,.txt,application/json" hidden>
 
+      <h3 class="sub">Reviewed by</h3>
+      <div class="row">
+        <div style="flex:1"><label>Name over the printed line</label>
+          <input type="text" id="fbReviewer" value="JADE FLORES BAMBA"></div>
+      </div>
+
       <h3 class="sub">Date accomplished</h3>
       <div class="row">
         <div><label>Quarter 1</label><input type="date" id="fbDateQ1"></div>
@@ -1460,7 +1466,7 @@ function applyFeedback(data) {
   set('fbCampus', data.campus);
   set('fbSubject', data.subject);
   set('fbGrade', data.grade);
-  set('fbMarkNote', data.markNote);
+  set('fbReviewer', data.reviewedBy);
   const dates = data.dates || {};
   set('fbDateQ1', dates.Q1); set('fbDateQ2', dates.Q2);
   set('fbDateQ3', dates.Q3); set('fbDateQ4', dates.Q4);
@@ -1482,6 +1488,7 @@ function feedbackConfig() {
     doc: 'feedback',
     print: $('fbPrint').value,
     quarter: $('fbQuarter').value,
+    reviewedBy: $('fbReviewer').value.trim(),
     dates: { Q1: $('fbDateQ1').value, Q2: $('fbDateQ2').value,
              Q3: $('fbDateQ3').value, Q4: $('fbDateQ4').value },
     campus: $('fbCampus').value.trim(),
