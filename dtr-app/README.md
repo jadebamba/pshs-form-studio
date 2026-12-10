@@ -85,6 +85,20 @@ credits, recommendation, approval — is left for the office, as it should be.
 
 Saved as `LEAVE_yyyy_mm_dd.pdf` (or `LEAVE_a_to_b.pdf` for a range) in its own folder.
 
+## Module 4 — Request for Quotation (PSHS-00-F-PRU-06)
+
+The Goods RFQ. This blank is an **interactive PDF**, so every value is written into the
+sheet's own form fields — nothing is typed over a drawing.
+
+* **Head of the letter** — office/campus, address and contact details, quotation number,
+  date, delivery days, delivery term, delivery time, payment term
+* **The items** — up to 20 rows of item, quantity, unit, description, unit cost. The line
+  total is worked out (qty × unit cost) and the grand total is added up
+* **Who signs** — purchaser and telefax, then the supplier's name, address, telephone,
+  T.I.N. and authorised representative
+
+Saved as `RFQ_yyyy_mm_dd.pdf`.
+
 ## Preview first, then keep
 
 Nothing is written until you approve it. **Preview** builds the PDF and shows it page by

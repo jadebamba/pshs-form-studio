@@ -94,6 +94,16 @@
     color: var(--ink); font-weight: 600;
   }
   .saved { display: flex; flex-direction: column; gap: 8px; }
+  .rqitems { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .rqrow { display: grid; grid-template-columns: 28px 60px 1fr 62px 84px 92px 26px;
+           gap: 8px; align-items: center; }
+  .rqrow .n { font-size: 12px; color: var(--muted); text-align: right; }
+  .rqrow input { width: 100%; }
+  .rqrow .sum { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums;
+                color: var(--ink); }
+  .rqrow .drop { background: none; border: 0; color: var(--muted); cursor: pointer;
+                 font-size: 15px; line-height: 1; }
+  .rqrow .drop:hover { color: #c0392b; }
   .saved .item {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px;
     border: 1px solid var(--line); border-radius: 10px; background: #fff;
@@ -296,6 +306,7 @@
     <button data-doc="dtr" class="on">Daily Time Record<span>Civil Service Form No. 48</span></button>
     <button data-doc="wsp">Substitution Plan<span>PSHS-00-F-HRU-34</span></button>
     <button data-doc="leave">Application for Leave<span>CS Form No. 6</span></button>
+    <button data-doc="rfq">Request for Quotation<span>PSHS-00-F-PRU-06</span></button>
   </nav>
   <div class="railfoot"><span class="dot"></span>local · nothing leaves this Mac</div>
 </div>
@@ -509,6 +520,63 @@ AEBVega
     <section class="card">
       <div class="cardhead"><span class="step">6</span><h2>What the sheet will contain</h2></div>
       <div id="wspPreview" class="hint">Choose a date to see that day's classes.</div>
+    </section>
+  </div>
+
+  <div id="rfqPanel" hidden>
+    <h1>Request for Quotation</h1>
+    <p class="lede">PSHS-00-F-PRU-06, the Goods RFQ. Every blank on the sheet is a real form
+      field, so what you type here lands exactly where the form expects it.</p>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">1</span><h2>Head of the letter</h2></div>
+      <div class="row">
+        <div><label>Office / campus</label>
+          <input type="text" id="rqCampus" value="SOCCSKSARGEN REGION CAMPUS"></div>
+        <div style="flex:1.4"><label>Address / contact details</label>
+          <input type="text" id="rqAddress" placeholder="Barangay, city · telephone"></div>
+      </div>
+      <div class="row">
+        <div><label>Quotation No.</label><input type="text" id="rqNumber"></div>
+        <div><label>Date</label><input type="date" id="rqDate"></div>
+        <div><label>Delivery within (working days)</label>
+          <input type="text" id="rqDays" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label>Delivery term</label><input type="text" id="rqDeliveryTerm"></div>
+        <div><label>Delivery time</label><input type="text" id="rqDeliveryTime"></div>
+        <div><label>Payment term</label><input type="text" id="rqPaymentTerm"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">2</span><h2>The items</h2></div>
+      <span class="hint">Qty × unit cost is worked out for you, and the total is added up.
+        Up to 20 rows fit the sheet.</span>
+      <div id="rqItems" class="rqitems"></div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn small" id="rqAdd">Add an item</button></div>
+        <div style="flex:1" class="hint" id="rqTotal"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead"><span class="step">3</span><h2>Who signs</h2></div>
+      <div class="row">
+        <div><label>Purchaser</label><input type="text" id="rqPurchaser" value="JADE F. BAMBA"></div>
+        <div><label>Telefax</label><input type="text" id="rqTelefax"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1.2"><label>Supplier / company</label>
+          <input type="text" id="rqCompany"></div>
+        <div><label>T.I.N.</label><input type="text" id="rqTin"></div>
+      </div>
+      <div class="row">
+        <div><label>Company address</label><input type="text" id="rqCompanyAddress"></div>
+        <div><label>Telephone</label><input type="text" id="rqTelephone"></div>
+        <div><label>Authorised representative</label>
+          <input type="text" id="rqRep"></div>
+      </div>
     </section>
   </div>
 
@@ -1142,6 +1210,7 @@ $('go').onclick = async () => {
     $('go').disabled = true;
     const cfg = DOC === 'wsp' ? wspConfig()
               : DOC === 'leave' ? leaveConfig()
+              : DOC === 'rfq' ? rfqConfig()
               : buildConfig();
     if (DOC === 'wsp' && !(cfg.from || (cfg.dates || []).length)) {
       say('Pick at least one date.', 'bad');
@@ -1185,6 +1254,88 @@ $('steps').onclick = async () => {
     $('steps').disabled = false;
   }
 };
+
+/* ------------------------------------------------------------------ rfq --- */
+let rqItems = [{}, {}, {}];
+
+function rqMoney(v) {
+  const n = Number(String(v).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+}
+
+function renderRfqItems() {
+  const box = $('rqItems');
+  box.innerHTML = '';
+  rqItems.forEach((row, i) => {
+    const line = document.createElement('div');
+    line.className = 'rqrow';
+    const add = (cls, value, placeholder, onInput, tag) => {
+      const el = document.createElement(tag || 'input');
+      el.className = cls;
+      el.value = value || '';
+      if (el.tagName === 'INPUT') {
+        el.placeholder = placeholder || '';
+        el.oninput = () => { row[onInput] = el.value; refreshRfqTotals(); };
+      }
+      line.appendChild(el);
+      return el;
+    };
+    add('n', String(i + 1), '', '', 'span');
+    add('', row.item, '#', 'item');
+    add('', row.qty, 'qty', 'qty');
+    add('', row.desc, 'description, brand, size…', 'desc');
+    add('', row.unit, 'unit', 'unit');
+    add('', row.unit_cost, 'unit cost', 'unit_cost');
+    const sum = add('sum', rqMoney(row.qty) && rqMoney(row.unit_cost)
+      ? (rqMoney(row.qty) * rqMoney(row.unit_cost)).toLocaleString(undefined,
+          {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '', '', '');
+    const drop = document.createElement('button');
+    drop.className = 'drop';
+    drop.textContent = '×';
+    drop.title = 'Remove this item';
+    drop.onclick = () => { rqItems.splice(i, 1); renderRfqItems(); };
+    line.appendChild(drop);
+    box.appendChild(line);
+  });
+  refreshRfqTotals();
+}
+
+function refreshRfqTotals() {
+  const total = rqItems.reduce((sum, r) => sum + rqMoney(r.qty) * rqMoney(r.unit_cost), 0);
+  $('rqTotal').textContent = total
+    ? `${rqItems.filter(r => r.desc || r.qty).length} item(s) · total ` +
+      total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})
+    : 'No items yet.';
+  $('rqAdd').disabled = rqItems.length >= 20;
+}
+
+$('rqAdd').onclick = () => { rqItems.push({}); renderRfqItems(); };
+
+function rfqConfig() {
+  return {
+    doc: 'rfq',
+    office_campus: $('rqCampus').value.trim(),
+    address_contact: $('rqAddress').value.trim(),
+    quotation_no: $('rqNumber').value.trim(),
+    date: $('rqDate').value
+      ? new Date($('rqDate').value + 'T00:00:00').toLocaleDateString(undefined,
+          {month: 'long', day: 'numeric', year: 'numeric'})
+      : '',
+    delivery_days: $('rqDays').value.trim(),
+    delivery_term: $('rqDeliveryTerm').value.trim(),
+    delivery_time: $('rqDeliveryTime').value.trim(),
+    payment_term: $('rqPaymentTerm').value.trim(),
+    purchaser_name: $('rqPurchaser').value.trim(),
+    purchaser_telefax: $('rqTelefax').value.trim(),
+    company_name: $('rqCompany').value.trim(),
+    company_address: $('rqCompanyAddress').value.trim(),
+    telephone_nos: $('rqTelephone').value.trim(),
+    tin: $('rqTin').value.trim(),
+    rep_signature_name: $('rqRep').value.trim(),
+    items: rqItems.filter(r => r.desc || r.qty || r.item),
+    from: $('rqDate').value, to: $('rqDate').value,
+  };
+}
 
 /* ---------------------------------------------------------------- leave --- */
 const LEAVE_TYPES = ["Vacation Leave", "Mandatory/Forced Leave", "Sick Leave",
@@ -1699,6 +1850,10 @@ let PENDING = null;          // { token, name }
 
 function docTitle(cfg) {
   const pad = n => String(n).padStart(2, '0');
+  if (cfg.doc === 'rfq') {
+    const day = (cfg.from || '').replace(/-/g, '_');
+    return day ? `RFQ_${day}` : 'RFQ';
+  }
   if (cfg.doc === 'leave') {
     const first = (cfg.from || '').replace(/-/g, '_');
     const last = (cfg.to || cfg.from || '').replace(/-/g, '_');
@@ -1896,11 +2051,15 @@ document.querySelectorAll('.docswitch button').forEach(btn => {
     $('dtrPanel').hidden = DOC !== 'dtr';
     $('wspPanel').hidden = DOC !== 'wsp';
     $('leavePanel').hidden = DOC !== 'leave';
+    $('rfqPanel').hidden = DOC !== 'rfq';
+    if (DOC === 'rfq' && !$('rqItems').children.length) renderRfqItems();
     $('go').textContent = 'Preview';
     $('steps').hidden = DOC !== 'dtr';       // a DTR-only debugging aid
     if (DOC === 'leave') {
       $('saveData').hidden = true;
       updateLeaveHint();
+    } else if (DOC === 'rfq') {
+      $('saveData').hidden = true;
     } else {
       $('saveData').hidden = false;
     }
@@ -2218,6 +2377,8 @@ $('wspSubs').oninput = () => {
   const iso = now.toISOString().slice(0, 10);
   $('wspDate1').value = iso;
   $('wspDate2').value = iso;
+  $('rqDate').value = iso;
+  $('rqNumber').value = '2026-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-001';
   $('lvFiled').value = iso;
   $('lvFrom').value = iso;
   $('lvTo').value = iso;

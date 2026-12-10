@@ -154,6 +154,10 @@ def _handler_class(geo: dict):
         def _build(self, cfg: dict, src: bytes | None, geo: dict):
             """Return (pdf_bytes, plan) for either document."""
             doc = (cfg.get("doc") or "dtr").lower()
+            if doc == "rfq":
+                import rfq
+                base = src if src is not None else rfq.template_bytes()
+                return rfq.generate(base, cfg)
             if doc == "leave":
                 import leave
                 base = src if src is not None else leave.template_bytes()
@@ -301,7 +305,10 @@ def _handler_class(geo: dict):
                     })
                 pdf_b64 = payload.get("pdf") or ""
 
-                if doc == "leave" and not pdf_b64:
+                if doc == "rfq" and not pdf_b64:
+                    import rfq
+                    src = rfq.template_bytes()
+                elif doc == "leave" and not pdf_b64:
                     import leave
                     src = leave.template_bytes()
                 elif doc == "wsp" and not pdf_b64:
@@ -397,6 +404,8 @@ KINDS = {
     "dtr": ("daily-time-record", "Daily Time Record"),
     "wsp": ("substitution-plan", "Substitution Plan"),
     "leave": ("leave-applications", "Leave Application"),
+    "rfq": ("request-for-quotation", "Request for Quotation"),
+    "feedback": ("curriculum-feedback", "Curriculum Feedback"),
 }
 
 
@@ -406,6 +415,10 @@ def kind_of(name: str) -> str:
         return "wsp"
     if any(k in low for k in ("leave", "cs form 6")):
         return "leave"
+    if any(k in low for k in ("rfq", "quotation")):
+        return "rfq"
+    if "feedback" in low:
+        return "feedback"
     return "dtr"
 
 
