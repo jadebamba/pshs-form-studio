@@ -76,6 +76,38 @@ SECTIONS = {
 }
 
 
+DATE_ROW_Y = 321.9      # the baseline of the printed "Date Accomplished"
+DATE_COL_W = 50.0
+
+
+def date_text(value) -> str:
+    """'2026-12-10' -> 'Dec 10, 2026'; anything else is left as typed."""
+    from datetime import date
+
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        d = date.fromisoformat(raw)
+    except ValueError:
+        return raw
+    return f"{d.strftime('%b')} {d.day}, {d.year}"
+
+
+def _date_placements(cfg: dict) -> list[dict]:
+    out = []
+    dates = cfg.get("dates") or {}
+    for quarter in QUARTERS:
+        text = date_text(dates.get(quarter))
+        if not text:
+            continue
+        size = dtrgen.fit_size(text, DATE_COL_W, 8.0)
+        out.append({"role": "date", "page": 2, "text": text,
+                    "x": COLUMNS[quarter] - dtrgen.text_width(text, size) / 2,
+                    "y": DATE_ROW_Y, "size": size, "font": "plain"})
+    return out
+
+
 def tick_poly(cx: float, cy: float) -> list[tuple[float, float]]:
     """A check mark that fits a 53 × 13 pt cell."""
     return [(cx - 2.4, cy - 0.2), (cx - 0.8, cy - 2.1), (cx + 2.6, cy + 2.3)]
@@ -110,7 +142,7 @@ def build_overlay(cfg: dict) -> dict:
                 rects.append({"page": page, "poly": tick_poly(COLUMNS[quarter], cy),
                               "width": 1.0, "role": "mark"})
                 count += 1
-    return {"placements": [], "rects": rects,
+    return {"placements": _date_placements(cfg), "rects": rects,
             "warnings": [] if count else ["nothing is ticked for that quarter yet"],
             "steps": [{"index": 0, "name": "marks", "label": "Check marks to overprint",
                        "count": count}],
@@ -202,6 +234,8 @@ def build_plan(cfg: dict) -> dict:
     marks = cfg.get("marks") or {}
     if mode == "blank":                       # the sheet to print once
         marks = {}
+    else:
+        placements.extend(_date_placements(cfg))   # "Date Accomplished", per quarter
     only = str(cfg.get("quarter") or "").upper()
     marked = 0
     for index, (page, cy, tickable, label) in enumerate(ROWS):

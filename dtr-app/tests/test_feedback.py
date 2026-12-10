@@ -66,6 +66,21 @@ def main() -> int:
     for probe in ("Science 8", "Grade 8", "SOCCSKSARGEN"):
         check(f"{probe!r} printed", probe in text)
 
+    print("date accomplished")
+    dated = feedback.build_plan(dict(cfg, dates={"Q1": "2026-12-10"}))
+    dates = [p for p in dated["placements"] if p.get("role") == "date"]
+    check("the date goes under its quarter", len(dates) == 1 and dates[0]["page"] == 2)
+    check("written on the Date Accomplished line", abs(dates[0]["y"] - 321.9) < 0.5)
+    check("in the quarter's column",
+          abs(dates[0]["x"] + 22 < 560 and dates[0]["x"] > 500)
+          if dates else False, str(dates[0]["x"]) if dates else "-")
+    check("typed dates are kept as typed",
+          feedback.date_text("10 December 2026") == "10 December 2026")
+    check("the blank form carries no dates",
+          not [p for p in feedback.build_plan(dict(cfg, print="blank",
+                                                   dates={"Q1": "2026-12-10"}))["placements"]
+               if p.get("role") == "date"])
+
     print("what to print")
     blank = feedback.build_plan(dict(cfg, print="blank"))
     check("the blank form carries no marks",
