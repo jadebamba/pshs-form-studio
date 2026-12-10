@@ -15,6 +15,7 @@ import shutil
 import uuid
 from urllib.parse import quote, unquote
 import datetime
+import re
 import io
 import json
 import os
@@ -148,6 +149,19 @@ def _handler_class(geo: dict):
                 self._json(404, {"error": "no such file"})
             elif self.path == "/health":
                 self._json(200, {"ok": True})
+            elif self.path.startswith("/details"):
+                from urllib.parse import parse_qs as _qs, urlparse as _up
+                query = _qs(_up(self.path).query)
+                kind = (query.get("kind") or ["feedback"])[0]
+                name = (query.get("name") or [""])[0]
+                if name:
+                    try:
+                        self._json(200, {"data": read_detail(kind, name)})
+                    except (OSError, ValueError) as exc:
+                        self._json(404, {"error": str(exc)})
+                else:
+                    self._json(200, {"items": list_details(kind)})
+
             elif self.path == "/feedback/rows":
                 import feedback
                 self._json(200, {"rows": feedback.grid(),
@@ -211,7 +225,8 @@ def _handler_class(geo: dict):
             if self.path not in ("/generate", "/steps", "/read", "/wsp/rows",
                                  "/wsp/substitutes", "/preview", "/commit",
                                  "/discard", "/archive/delete", "/draft",
-                                 "/read-plan", "/setup", "/import-punches"):
+                                 "/read-plan", "/setup", "/import-punches",
+                                 "/details"):
                 return self._json(404, {"error": "not found"})
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -221,6 +236,13 @@ def _handler_class(geo: dict):
 
                 cfg = payload.get("config") or {}
                 doc = (cfg.get("doc") or "dtr").lower()
+
+                if self.path == "/details":
+                    kind = payload.get("kind") or "feedback"
+                    saved = write_detail(kind, payload.get("name") or "details",
+                                         payload.get("data") or {})
+                    return self._json(200, {"saved": saved,
+                                            "items": list_details(kind)})
 
                 if self.path == "/setup":
                     return self._json(200, save_setup(payload))
@@ -402,6 +424,52 @@ def _handler_class(geo: dict):
 
 
 # ---------------------------------------------------------------- archive ---
+DETAIL_KINDS = ("feedback", "leave")
+
+
+def details_dir(kind: str) -> str:
+    """Where saved fill-ups live, one folder per form."""
+    kind = kind if kind in DETAIL_KINDS else "feedback"
+    path = os.path.join(support_dir(), "details", kind)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def list_details(kind: str) -> list[dict]:
+    folder = details_dir(kind)
+    out = []
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        full = os.path.join(folder, name)
+        out.append({"name": name[:-5], "file": name,
+                    "saved": datetime.datetime.fromtimestamp(
+                        os.path.getmtime(full)).strftime("%d %b %Y, %H:%M"),
+                    "size": os.path.getsize(full)})
+    return out
+
+
+def read_detail(kind: str, name: str) -> dict:
+    folder = details_dir(kind)
+    safe = os.path.basename(str(name))
+    if not safe.endswith(".json"):
+        safe += ".json"
+    with open(os.path.join(folder, safe), "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def write_detail(kind: str, name: str, data) -> dict:
+    folder = details_dir(kind)
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name or "details")).strip("_") or "details"
+    if not safe.endswith(".json"):
+        safe += ".json"
+    full = os.path.join(folder, safe)
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    with open(full, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return {"name": safe[:-5], "path": full}
+
+
 def support_dir() -> str:
     base = os.environ.get("DTR_SUPPORT_DIR")
     if not base:

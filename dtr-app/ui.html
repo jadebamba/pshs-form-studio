@@ -592,12 +592,15 @@ AEBVega
         them again next quarter or next school year — the form itself prints from the app.</span>
       <div class="row" style="margin-top:8px">
         <div style="flex:0 0 auto"><button class="btn small" id="fbSaveFile">
-          Save these details…</button></div>
-        <div style="flex:0 0 auto"><button class="btn small" id="fbLoadFile">
-          Load details…</button></div>
-        <div style="flex:1" class="hint" id="fbFileState"></div>
+          Save to the app</button></div>
+        <div style="flex:1"><label>Saved fill-ups</label>
+          <select id="fbSavedList"><option value="">— none saved yet —</option></select></div>
+        <div style="flex:0 0 auto; align-self:flex-end">
+          <button class="btn small" id="fbLoadSaved">Load</button></div>
+        <div style="flex:0 0 auto; align-self:flex-end">
+          <button class="btn small" id="fbExport" title="Save a copy as a file">Export…</button></div>
       </div>
-      <input type="file" id="fbLoadInput" accept=".json,.txt,application/json" hidden>
+      <div class="hint" id="fbFileState"></div>
 
       <h3 class="sub">Reviewed by</h3>
       <div class="row">
@@ -1430,35 +1433,84 @@ function refreshFeedbackPrint() {
   lastFeedbackPrint = mode;
 }
 
-/* the fill-up can be kept as a file and loaded again */
-$('fbSaveFile').onclick = () => {
+/* the fill-up is kept inside the app, so loading never depends on a file picker */
+async function refreshSavedList(select) {
+  try {
+    const res = await fetch('/details?kind=feedback');
+    const data = await res.json();
+    const list = $('fbSavedList');
+    list.innerHTML = '';
+    if (!data.items || !data.items.length) {
+      const o = document.createElement('option');
+      o.value = ''; o.textContent = '— none saved yet —';
+      list.appendChild(o);
+      return [];
+    }
+    data.items.forEach(item => {
+      const o = document.createElement('option');
+      o.value = item.name;
+      o.textContent = `${item.name} · ${item.saved}`;
+      list.appendChild(o);
+    });
+    if (select) list.value = select;
+    return data.items;
+  } catch (err) {
+    $('fbFileState').textContent = 'Could not read the saved list: ' + err.message;
+    return [];
+  }
+}
+
+$('fbSaveFile').onclick = async () => {
   const cfg = feedbackConfig();
   const subject = (cfg.subject || 'curriculum').replace(/[^A-Za-z0-9]+/g, '_')
                     .replace(/^_|_$/g, '');
-  const name = `FEEDBACK_${subject}_details.json`;
+  const name = `FEEDBACK_${subject}`;
+  try {
+    const res = await fetch('/details', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind: 'feedback', name, data: cfg})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not save');
+    await refreshSavedList(name);
+    $('fbFileState').textContent = `Saved as “${name}” in the app. Load it any time.`;
+    say('Details saved.', 'ok');
+  } catch (err) {
+    $('fbFileState').textContent = 'Could not save: ' + err.message;
+    say('Could not save: ' + err.message, 'bad');
+  }
+};
+
+$('fbLoadSaved').onclick = async () => {
+  const name = $('fbSavedList').value;
+  if (!name) {
+    $('fbFileState').textContent = 'Nothing saved yet — press “Save to the app” first.';
+    return;
+  }
+  try {
+    const res = await fetch('/details?kind=feedback&name=' + encodeURIComponent(name));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'could not load');
+    await loadFeedbackRows();
+    applyFeedback(data.data);
+    $('fbFileState').textContent = `Loaded “${name}”.`;
+    say('Details loaded — check the ticks, then press Preview.', 'ok');
+  } catch (err) {
+    $('fbFileState').textContent = 'Could not load: ' + err.message;
+    say('Could not load: ' + err.message, 'bad');
+  }
+};
+
+$('fbExport').onclick = () => {
+  const cfg = feedbackConfig();
+  const subject = (cfg.subject || 'curriculum').replace(/[^A-Za-z0-9]+/g, '_')
+                    .replace(/^_|_$/g, '');
   const blob = new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = name;
+  a.download = `FEEDBACK_${subject}_details.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  $('fbFileState').textContent = `Saved ${name} — load it again next time.`;
-};
-
-$('fbLoadFile').onclick = () => $('fbLoadInput').click();
-$('fbLoadInput').onchange = async () => {
-  const file = $('fbLoadInput').files[0];
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    applyFeedback(data);
-    $('fbFileState').textContent = `Loaded ${file.name}.`;
-    say('Details loaded — check the ticks, then press Preview.', 'ok');
-  } catch (err) {
-    say('Could not read that file: ' + err.message, 'bad');
-  } finally {
-    $('fbLoadInput').value = '';
-  }
 };
 
 function applyFeedback(data) {
@@ -2313,7 +2365,9 @@ document.querySelectorAll('.docswitch button').forEach(btn => {
     $('leavePanel').hidden = DOC !== 'leave';
     $('rfqPanel').hidden = DOC !== 'rfq';
     $('feedbackPanel').hidden = DOC !== 'feedback';
-    if (DOC === 'feedback') { loadFeedbackRows(); refreshFeedbackPrint(); }
+    if (DOC === 'feedback') {
+      loadFeedbackRows(); refreshFeedbackPrint(); refreshSavedList();
+    }
     if (DOC === 'rfq' && !$('rqItems').children.length) renderRfqItems();
     $('go').textContent = 'Preview';
     $('steps').hidden = DOC !== 'dtr';       // a DTR-only debugging aid
